@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:sudoku/core/core.dart';
 
 import '../../../../shared/theme/sudoku_palette.dart';
+import '../../../../shared/widgets/ambient_background.dart';
 import '../../../../shared/widgets/pill_button.dart';
 import '../../domain/session/game_state.dart';
 import '../controller/game_controller.dart';
@@ -179,8 +180,7 @@ class _GameScreenState extends State<GameScreen> {
       },
       child: Scaffold(
         backgroundColor: palette.backgroundBottom,
-        body: DecoratedBox(
-          decoration: BoxDecoration(gradient: palette.backgroundGradient),
+        body: AmbientBackground(
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {
@@ -234,6 +234,15 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  Future<void> _openSettings() async {
+    final wasPlaying = _controller.state?.isPlaying ?? false;
+    _controller.pause();
+    await showSettingsSheet(context, _controller);
+    if (mounted && wasPlaying) {
+      _controller.resume();
+    }
+  }
+
   Future<void> _playAgain() async {
     final difficulty = _controller.state?.puzzle.difficulty;
     if (difficulty == null) {
@@ -268,7 +277,7 @@ class _GameScreenState extends State<GameScreen> {
           controller: _controller,
           state: state,
           onBack: _leave,
-          onSettings: () => showSettingsSheet(context, _controller),
+          onSettings: _openSettings,
         );
         final hint = AnimatedSize(
           duration: const Duration(milliseconds: 260),

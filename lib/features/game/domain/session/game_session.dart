@@ -50,7 +50,7 @@ class GameSession {
     if (!_state.isPlaying || cell < 0 || digit < 1 || digit > 9) {
       return const <GameEvent>[];
     }
-    if (_state.isGiven(cell)) {
+    if (_state.isLocked(cell)) {
       return const <GameEvent>[];
     }
     if (_state.notesMode) {
@@ -61,7 +61,7 @@ class GameSession {
 
   List<GameEvent> erase() {
     final cell = _state.selected;
-    if (!_state.isPlaying || cell < 0 || _state.isGiven(cell)) {
+    if (!_state.isPlaying || cell < 0 || _state.isLocked(cell)) {
       return const <GameEvent>[];
     }
     if (_state.values[cell] == 0 && _state.notes[cell] == 0) {
@@ -79,15 +79,20 @@ class GameSession {
       return const <GameEvent>[];
     }
     final stack = List<BoardSnapshot>.of(_state.undoStack);
-    final previous = stack.removeLast();
-    _state = _state.copyWith(
-      values: previous.values,
-      notes: previous.notes,
-      undoStack: stack,
-      redoStack: <BoardSnapshot>[..._state.redoStack, _snapshot()],
-      clearHint: true,
-    );
-    return const <GameEvent>[GameEvent(GameEventType.undo)];
+    while (stack.isNotEmpty) {
+      final merged = _state.merge(stack.removeLast());
+      if (_differs(merged)) {
+        _state = _state.copyWith(
+          values: List<int>.unmodifiable(merged.values),
+          notes: List<int>.unmodifiable(merged.notes),
+          undoStack: stack,
+          redoStack: <BoardSnapshot>[..._state.redoStack, _snapshot()],
+          clearHint: true,
+        );
+        return const <GameEvent>[GameEvent(GameEventType.undo)];
+      }
+    }
+    return const <GameEvent>[];
   }
 
   List<GameEvent> redo() {
@@ -95,15 +100,30 @@ class GameSession {
       return const <GameEvent>[];
     }
     final stack = List<BoardSnapshot>.of(_state.redoStack);
-    final next = stack.removeLast();
-    _state = _state.copyWith(
-      values: next.values,
-      notes: next.notes,
-      redoStack: stack,
-      undoStack: <BoardSnapshot>[..._state.undoStack, _snapshot()],
-      clearHint: true,
-    );
-    return const <GameEvent>[GameEvent(GameEventType.redo)];
+    while (stack.isNotEmpty) {
+      final merged = _state.merge(stack.removeLast());
+      if (_differs(merged)) {
+        _state = _state.copyWith(
+          values: List<int>.unmodifiable(merged.values),
+          notes: List<int>.unmodifiable(merged.notes),
+          redoStack: stack,
+          undoStack: <BoardSnapshot>[..._state.undoStack, _snapshot()],
+          clearHint: true,
+        );
+        return const <GameEvent>[GameEvent(GameEventType.redo)];
+      }
+    }
+    return const <GameEvent>[];
+  }
+
+  bool _differs(BoardSnapshot other) {
+    for (var cell = 0; cell < 81; cell++) {
+      if (other.values[cell] != _state.values[cell] ||
+          other.notes[cell] != _state.notes[cell]) {
+        return true;
+      }
+    }
+    return false;
   }
 
   List<GameEvent> fillNotes() {
@@ -132,10 +152,14 @@ class GameSession {
     if (info == null) {
       return const <GameEvent>[];
     }
+    final firstTime = !_state.hintedCells.contains(info.cell);
     _state = _state.copyWith(
       activeHint: info,
       selected: info.cell,
-      hintsUsed: _state.hintsUsed + 1,
+      hintsUsed: _state.hintsUsed + (firstTime ? 1 : 0),
+      hintedCells: firstTime
+          ? <int>[..._state.hintedCells, info.cell]
+          : _state.hintedCells,
     );
     return <GameEvent>[
       GameEvent(GameEventType.hint, cell: info.cell, digit: info.digit),
@@ -166,10 +190,6 @@ class GameSession {
     if (_state.status == GameStatus.paused) {
       _state = _state.copyWith(status: GameStatus.playing);
     }
-  }
-
-  void setMaxMistakes(int value) {
-    _state = _state.copyWith(maxMistakes: value);
   }
 
   List<GameEvent> _revealHint(HintInfo hint) {

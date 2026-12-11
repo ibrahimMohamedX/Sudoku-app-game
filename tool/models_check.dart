@@ -85,6 +85,14 @@ void main() {
     'invalid limit sanitized',
   );
 
+  final loud = const GameSettings().copyWith(sfxVolume: 5, musicVolume: -1);
+  check(loud.sfxVolume == 1 && loud.musicVolume == 0, 'volumes clamp to 0..1');
+  final volBack = GameSettings.fromJson(
+    jsonDecode(jsonEncode(const GameSettings(sfxVolume: 0.3, musicVolume: 0.6, musicEnabled: false).toJson())),
+  );
+  check(volBack.sfxVolume == 0.3 && volBack.musicVolume == 0.6 && !volBack.musicEnabled, 'audio settings round trip');
+  check(GameSettings.fromJson(<String, Object?>{'sound': false}).musicVolume == 0.5, 'old saved settings keep defaults for new keys');
+
   final d = DateTime(2026, 12, 9);
   check(DailyChallenge.keyFor(d) == '20261209', 'daily key');
   final first = SudokuGenerator.generate(

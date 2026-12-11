@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
 import '../../shared/theme/sudoku_design.dart';
+import '../../shared/widgets/ambient_background.dart';
 import '../../shared/theme/sudoku_palette.dart';
 import '../../shared/utils/time_format.dart';
 import '../../shared/widgets/logo_mark.dart';
@@ -28,12 +29,12 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => _starting = difficulty);
-    await _controller.startNew(difficulty);
+    final started = await _controller.startNew(difficulty);
     if (!mounted) {
       return;
     }
     setState(() => _starting = null);
-    if (_controller.hasSavedGame) {
+    if (started) {
       await context.pushRoute<void>('/game');
     }
   }
@@ -43,12 +44,12 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => _startingDaily = true);
-    await _controller.startDaily();
+    final started = await _controller.startDaily();
     if (!mounted) {
       return;
     }
     setState(() => _startingDaily = false);
-    if (_controller.hasSavedGame) {
+    if (started) {
       await context.pushRoute<void>('/game');
     }
   }
@@ -63,8 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final palette = SudokuPalette.of(context);
     return Scaffold(
       backgroundColor: palette.backgroundBottom,
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: palette.backgroundGradient),
+      body: AmbientBackground(
         child: SafeArea(
           child: ListenableBuilder(
             listenable: _controller,
@@ -171,19 +171,9 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = SudokuPalette.of(context);
-    final theme = DevCore.locator<ThemeController>();
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: <Widget>[
-        _IconPill(
-          icon: palette.isDark
-              ? Icons.light_mode_rounded
-              : Icons.dark_mode_rounded,
-          label: context.tr('sudoku.settings.theme'),
-          onTap: theme.toggle,
-        ),
-        const SizedBox(width: 10),
         _IconPill(
           icon: Icons.bar_chart_rounded,
           label: context.tr('sudoku.stats'),
@@ -510,7 +500,10 @@ class _LevelTile extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            _Dots(level: difficulty.index + 1, palette: palette),
+            _Dots(
+              level: difficulty.index + 1,
+              color: _levelColor(palette, difficulty),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -560,11 +553,20 @@ class _LevelTile extends StatelessWidget {
   }
 }
 
+Color _levelColor(SudokuPalette palette, SudokuDifficulty difficulty) {
+  return switch (difficulty) {
+    SudokuDifficulty.easy => palette.success,
+    SudokuDifficulty.medium => palette.accent,
+    SudokuDifficulty.hard => palette.saffron,
+    SudokuDifficulty.expert => palette.error,
+  };
+}
+
 class _Dots extends StatelessWidget {
-  const _Dots({required this.level, required this.palette});
+  const _Dots({required this.level, required this.color});
 
   final int level;
-  final SudokuPalette palette;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -580,9 +582,7 @@ class _Dots extends StatelessWidget {
           for (var i = 0; i < 4; i++)
             DecoratedBox(
               decoration: BoxDecoration(
-                color: i < level
-                    ? palette.accent
-                    : palette.accent.withValues(alpha: 0.16),
+                color: i < level ? color : color.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(5),
               ),
             ),

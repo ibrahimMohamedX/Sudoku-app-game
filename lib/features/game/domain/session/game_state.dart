@@ -26,6 +26,7 @@ class GameState {
     this.undoStack = const <BoardSnapshot>[],
     this.redoStack = const <BoardSnapshot>[],
     this.activeHint,
+    this.hintedCells = const <int>[],
   });
 
   factory GameState.fresh(SudokuPuzzle puzzle, {int maxMistakes = 3}) {
@@ -50,14 +51,40 @@ class GameState {
   final List<BoardSnapshot> undoStack;
   final List<BoardSnapshot> redoStack;
   final HintInfo? activeHint;
+  final List<int> hintedCells;
 
   bool get isPlaying => status == GameStatus.playing;
 
   bool get isFinished => status == GameStatus.won || status == GameStatus.lost;
 
-  bool get canUndo => undoStack.isNotEmpty && isPlaying;
+  bool get canUndo => isPlaying && undoStack.any(_wouldChange);
 
-  bool get canRedo => redoStack.isNotEmpty && isPlaying;
+  bool get canRedo => isPlaying && redoStack.any(_wouldChange);
+
+  bool isLocked(int cell) => isGiven(cell) || isCorrectFilled(cell);
+
+  BoardSnapshot merge(BoardSnapshot target) {
+    final mergedValues = List<int>.of(target.values);
+    final mergedNotes = List<int>.of(target.notes);
+    for (var cell = 0; cell < 81; cell++) {
+      if (isLocked(cell)) {
+        mergedValues[cell] = values[cell];
+        mergedNotes[cell] = 0;
+      }
+    }
+    return BoardSnapshot(values: mergedValues, notes: mergedNotes);
+  }
+
+  bool _wouldChange(BoardSnapshot target) {
+    final merged = merge(target);
+    for (var cell = 0; cell < 81; cell++) {
+      if (merged.values[cell] != values[cell] ||
+          merged.notes[cell] != notes[cell]) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   bool isGiven(int cell) => puzzle.givens[cell] != 0;
 
@@ -127,6 +154,7 @@ class GameState {
     List<BoardSnapshot>? undoStack,
     List<BoardSnapshot>? redoStack,
     HintInfo? activeHint,
+    List<int>? hintedCells,
     bool clearHint = false,
   }) {
     return GameState(
@@ -143,6 +171,7 @@ class GameState {
       undoStack: undoStack ?? this.undoStack,
       redoStack: redoStack ?? this.redoStack,
       activeHint: clearHint ? null : (activeHint ?? this.activeHint),
+      hintedCells: hintedCells ?? this.hintedCells,
     );
   }
 
@@ -157,6 +186,7 @@ class GameState {
     'hintsUsed': hintsUsed,
     'seconds': seconds,
     'status': status.name,
+    'hinted': hintedCells,
   };
 
   static GameState? fromJson(Object? json) {
@@ -202,6 +232,12 @@ class GameState {
       orElse: () => GameStatus.playing,
     );
     final selected = json['selected'];
+    final rawHinted = json['hinted'];
+    final hinted = <int>[
+      if (rawHinted is List)
+        for (final item in rawHinted)
+          if (item is int && item >= 0 && item < 81) item,
+    ];
     return GameState(
       puzzle: puzzle,
       values: List<int>.unmodifiable(values),
@@ -215,6 +251,7 @@ class GameState {
       hintsUsed: _intOr(json['hintsUsed'], 0),
       seconds: _intOr(json['seconds'], 0),
       status: status == GameStatus.paused ? GameStatus.playing : status,
+      hintedCells: hinted,
     );
   }
 

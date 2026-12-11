@@ -54,36 +54,53 @@ class GameHeader extends StatelessWidget {
               PressScale(
                 onTap: controller.togglePause,
                 semanticLabel: context.tr('sudoku.pause'),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (showTimer)
-                      ValueListenableBuilder<int>(
-                        valueListenable: controller.seconds,
-                        builder: (context, seconds, _) {
-                          return Text(
-                            TimeFormat.clock(seconds),
-                            style: TextStyle(
-                              fontFamily: SudokuDesign.latinFont,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              color: palette.textPrimary,
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          );
-                        },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: palette.shadow,
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
                       ),
-                    if (showTimer) const SizedBox(width: 6),
-                    Icon(
-                      state.isPlaying
-                          ? Icons.pause_circle_outline_rounded
-                          : Icons.play_circle_outline_rounded,
-                      size: 22,
-                      color: palette.textSecondary,
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (showTimer)
+                        ValueListenableBuilder<int>(
+                          valueListenable: controller.seconds,
+                          builder: (context, seconds, _) {
+                            return Text(
+                              TimeFormat.clock(seconds),
+                              style: TextStyle(
+                                fontFamily: SudokuDesign.latinFont,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      if (showTimer) const SizedBox(width: 8),
+                      Icon(
+                        state.isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 22,
+                        color: palette.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

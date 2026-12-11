@@ -27,6 +27,8 @@ dart run tool/models_check.dart
 - `lib/features/game/presentation` — controller, feedback (sound/haptics), board and widgets, game screen.
 - `lib/features/home`, `lib/features/stats` — menu and statistics.
 - `lib/shared` — palette, design, strings (en/ar), small widgets.
-- `assets/sounds`, `assets/fonts` — generated sound effects; Poppins and IBM Plex Sans Arabic (SIL Open Font License).
+- `assets/sounds`, `assets/music` — generated sound effects and the ambient music loop (`tool/generate_audio.py`).
+- `assets/fonts` — Poppins and IBM Plex Sans Arabic (SIL Open Font License).
+- `tool/generate_brand.py` — regenerates the app icon and splash images for every platform from the in-app logo.
 
 See `PROJECT_PROGRESS.md` for status, decisions and open items.

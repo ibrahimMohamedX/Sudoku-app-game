@@ -3,7 +3,7 @@ import 'package:sudoku/core/core.dart';
 
 import 'data/game_repository.dart';
 import 'presentation/controller/game_controller.dart';
-import 'presentation/feedback/game_feedback.dart';
+import 'presentation/feedback/device_game_feedback.dart';
 
 Future<void> registerGameDependencies(GetIt locator) async {
   locator.registerLazySingleton<GameRepository>(
@@ -11,10 +11,7 @@ Future<void> registerGameDependencies(GetIt locator) async {
   );
   locator.registerLazySingleton<GameController>(() {
     late final GameController controller;
-    final feedback = DeviceGameFeedback(
-      soundEnabled: () => controller.settings.soundEnabled,
-      hapticsEnabled: () => controller.settings.hapticsEnabled,
-    );
+    final feedback = DeviceGameFeedback(settings: () => controller.settings);
     controller = GameController(
       repository: locator<GameRepository>(),
       feedback: feedback,

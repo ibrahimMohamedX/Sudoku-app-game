@@ -4,6 +4,7 @@ import 'package:sudoku/core/core.dart';
 import '../../shared/theme/sudoku_design.dart';
 import '../../shared/theme/sudoku_palette.dart';
 import '../../shared/utils/time_format.dart';
+import '../../shared/widgets/ambient_background.dart';
 import '../../shared/widgets/press_scale.dart';
 import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/stats/game_stats.dart';
@@ -18,8 +19,7 @@ class StatsScreen extends StatelessWidget {
     final controller = DevCore.locator<GameController>();
     return Scaffold(
       backgroundColor: palette.backgroundBottom,
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: palette.backgroundGradient),
+      body: AmbientBackground(
         child: SafeArea(
           child: ListenableBuilder(
             listenable: controller,

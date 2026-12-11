@@ -23,6 +23,11 @@ void main() {
       if (puzzle.givens[i] == 0) i,
   ];
 
+  int wrongFor(int cell) {
+    final right = puzzle.solution[cell];
+    return right == 9 ? 1 : right + 1;
+  }
+
   final a = GameSession.start(puzzle);
   a.select(empty.first);
   final cell = empty.first;
@@ -42,10 +47,10 @@ void main() {
   );
   check(a.state.mistakes == 1, 'correct entry does not add mistake');
   check(
-    a.undo().isNotEmpty && a.state.values[cell] == wrong,
-    'undo restores wrong value',
+    a.undo().isEmpty && a.state.values[cell] == right,
+    'undo cannot remove a correct entry',
   );
-  check(a.redo().isNotEmpty && a.state.values[cell] == right, 'redo reapplies');
+  check(a.redo().isEmpty, 'redo has nothing to reapply for a locked cell');
 
   a.select(empty[1]);
   a.toggleNotesMode();
@@ -159,6 +164,66 @@ void main() {
     }
   }
   check(notesOk, 'auto notes always contain the true digit');
+
+
+  final lockSession = GameSession.start(puzzle);
+  final lc = empty[4];
+  lockSession.select(lc);
+  lockSession.input(puzzle.solution[lc]);
+  final other = puzzle.solution[lc] == 9 ? 1 : puzzle.solution[lc] + 1;
+  final lockedEvents = lockSession.input(other);
+  check(lockedEvents.isEmpty, 'locked cell ignores other digits');
+  check(lockSession.state.mistakes == 0, 'digit on locked cell is not a mistake');
+  check(lockSession.state.values[lc] == puzzle.solution[lc], 'locked value unchanged');
+  check(lockSession.erase().isEmpty, 'locked cell cannot be erased');
+  lockSession.toggleNotesMode();
+  check(lockSession.input(other).isEmpty, 'locked cell ignores notes');
+  lockSession.toggleNotesMode();
+  check(!lockSession.state.canUndo, 'undo cannot unlock a correct entry');
+  check(lockSession.undo().isEmpty, 'undo is a no-op when only locked entries exist');
+  lockSession.select(empty[5]);
+  lockSession.input(wrongFor(empty[5]));
+  check(lockSession.state.canUndo, 'wrong entry can be undone');
+  lockSession.undo();
+  check(lockSession.state.values[empty[5]] == 0, 'undo clears wrong entry');
+  check(lockSession.state.values[lc] == puzzle.solution[lc], 'undo keeps locked cell');
+  check(lockSession.state.mistakes == 1, 'mistake stays counted after undo');
+  lockSession.redo();
+  check(lockSession.state.values[empty[5]] == wrongFor(empty[5]), 'redo restores wrong entry');
+  lockSession.select(empty[5]);
+  lockSession.input(puzzle.solution[empty[5]]);
+  check(lockSession.state.mistakes == 1, 'fixing a wrong cell adds no mistake');
+  check(lockSession.state.isLocked(empty[5]), 'fixed cell becomes locked');
+
+  final hintSession = GameSession.start(puzzle);
+  hintSession.requestHint();
+  final firstCell = hintSession.state.activeHint!.cell;
+  hintSession.dismissHint();
+  hintSession.requestHint();
+  check(hintSession.state.activeHint!.cell == firstCell, 'same hint offered again');
+  check(hintSession.state.hintsUsed == 1, 'hint for same cell counted once');
+  final hintJson = GameState.fromJson(jsonDecode(jsonEncode(hintSession.state.toJson())));
+  check(hintJson != null && hintJson.hintedCells.length == 1, 'hinted cells persisted');
+
+  final rematch = GameSession.start(puzzle, maxMistakes: 3);
+  var lostAt = -1;
+  for (var i = 0; i < empty.length && !rematch.state.isFinished; i++) {
+    rematch.select(empty[i]);
+    rematch.input(wrongFor(empty[i]));
+    if (rematch.state.isFinished) {
+      lostAt = rematch.state.mistakes;
+    }
+  }
+  check(lostAt == 3, 'game is lost exactly at the third mistake');
+  check(rematch.input(1).isEmpty && rematch.select(0).isEmpty, 'finished game accepts no input');
+  check(rematch.state.mistakes == 3, 'mistakes frozen after loss');
+
+  final unlimited = GameSession.start(puzzle, maxMistakes: 0);
+  for (var i = 0; i < 12; i++) {
+    unlimited.select(empty[i]);
+    unlimited.input(wrongFor(empty[i]));
+  }
+  check(unlimited.state.isPlaying && unlimited.state.mistakes == 12, 'unlimited mode never loses');
 
   print(
     failures == 0 ? 'SESSION CHECK PASSED' : 'SESSION CHECK FAILED: $failures',

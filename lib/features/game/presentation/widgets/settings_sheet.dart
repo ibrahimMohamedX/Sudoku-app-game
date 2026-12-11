@@ -36,94 +36,169 @@ class SettingsSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              _SwitchRow(
-                icon: Icons.volume_up_rounded,
-                label: context.tr('sudoku.settings.sound'),
-                value: settings.soundEnabled,
-                onChanged: (value) => controller.updateSettings(
-                  settings.copyWith(soundEnabled: value),
-                ),
-              ),
-              _SwitchRow(
-                icon: Icons.vibration_rounded,
-                label: context.tr('sudoku.settings.haptics'),
-                value: settings.hapticsEnabled,
-                onChanged: (value) => controller.updateSettings(
-                  settings.copyWith(hapticsEnabled: value),
-                ),
-              ),
-              _SwitchRow(
-                icon: Icons.grid_on_rounded,
-                label: context.tr('sudoku.settings.highlight'),
-                value: settings.highlightRelated,
-                onChanged: (value) => controller.updateSettings(
-                  settings.copyWith(highlightRelated: value),
-                ),
-              ),
-              _SwitchRow(
-                icon: Icons.timer_outlined,
-                label: context.tr('sudoku.settings.timer'),
-                value: settings.showTimer,
-                onChanged: (value) => controller.updateSettings(
-                  settings.copyWith(showTimer: value),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _Label(context.tr('sudoku.settings.mistakeLimit'), palette),
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: <ButtonSegment<int>>[
-                  for (final option in GameSettings.mistakeLimitOptions)
-                    ButtonSegment<int>(
-                      value: option,
-                      label: Text(
-                        option == 0
-                            ? context.tr('sudoku.settings.unlimited')
-                            : '$option',
-                      ),
+              _Section(
+                title: context.tr('sudoku.settings.group.audio'),
+                palette: palette,
+                children: <Widget>[
+                  _VolumeRow(
+                    icon: Icons.graphic_eq_rounded,
+                    label: context.tr('sudoku.settings.sound'),
+                    enabled: settings.soundEnabled,
+                    volume: settings.sfxVolume,
+                    onToggle: (value) => controller.updateSettings(
+                      settings.copyWith(soundEnabled: value),
                     ),
+                    onVolume: (value) => controller.updateSettings(
+                      settings.copyWith(sfxVolume: value),
+                      persist: false,
+                    ),
+                    onVolumeEnd: (value) {
+                      controller.updateSettings(
+                        settings.copyWith(sfxVolume: value),
+                      );
+                      controller.feedback.tone(5);
+                    },
+                  ),
+                  _VolumeRow(
+                    icon: Icons.music_note_rounded,
+                    label: context.tr('sudoku.settings.music'),
+                    enabled: settings.musicEnabled,
+                    volume: settings.musicVolume,
+                    onToggle: (value) => controller.updateSettings(
+                      settings.copyWith(musicEnabled: value),
+                    ),
+                    onVolume: (value) => controller.updateSettings(
+                      settings.copyWith(musicVolume: value),
+                      persist: false,
+                    ),
+                    onVolumeEnd: (value) => controller.updateSettings(
+                      settings.copyWith(musicVolume: value),
+                    ),
+                  ),
+                  _SwitchRow(
+                    icon: Icons.vibration_rounded,
+                    label: context.tr('sudoku.settings.haptics'),
+                    value: settings.hapticsEnabled,
+                    onChanged: (value) => controller.updateSettings(
+                      settings.copyWith(hapticsEnabled: value),
+                    ),
+                  ),
                 ],
-                selected: <int>{settings.mistakeLimit},
-                onSelectionChanged: (selection) => controller.updateSettings(
-                  settings.copyWith(mistakeLimit: selection.first),
-                ),
               ),
-              const SizedBox(height: 18),
-              _Label(context.tr('sudoku.settings.theme'), palette),
-              SegmentedButton<ThemeMode>(
-                showSelectedIcon: false,
-                segments: <ButtonSegment<ThemeMode>>[
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.system,
-                    icon: const Icon(Icons.brightness_auto_rounded),
-                    label: Text(context.tr('sudoku.settings.themeSystem')),
+              const SizedBox(height: 14),
+              _Section(
+                title: context.tr('sudoku.settings.group.game'),
+                palette: palette,
+                children: <Widget>[
+                  _SwitchRow(
+                    icon: Icons.grid_on_rounded,
+                    label: context.tr('sudoku.settings.highlight'),
+                    value: settings.highlightRelated,
+                    onChanged: (value) => controller.updateSettings(
+                      settings.copyWith(highlightRelated: value),
+                    ),
                   ),
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.light,
-                    icon: const Icon(Icons.light_mode_rounded),
-                    label: Text(context.tr('sudoku.settings.themeLight')),
+                  _SwitchRow(
+                    icon: Icons.timer_outlined,
+                    label: context.tr('sudoku.settings.timer'),
+                    value: settings.showTimer,
+                    onChanged: (value) => controller.updateSettings(
+                      settings.copyWith(showTimer: value),
+                    ),
                   ),
-                  ButtonSegment<ThemeMode>(
-                    value: ThemeMode.dark,
-                    icon: const Icon(Icons.dark_mode_rounded),
-                    label: Text(context.tr('sudoku.settings.themeDark')),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.favorite_rounded,
+                        size: 22,
+                        color: palette.error,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          context.tr('sudoku.settings.mistakeLimit'),
+                          style: _labelStyle(palette),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: <ButtonSegment<int>>[
+                      for (final option in GameSettings.mistakeLimitOptions)
+                        ButtonSegment<int>(
+                          value: option,
+                          label: Text(
+                            option == 0
+                                ? context.tr('sudoku.settings.unlimited')
+                                : '$option',
+                          ),
+                        ),
+                    ],
+                    selected: <int>{settings.mistakeLimit},
+                    onSelectionChanged: (selection) =>
+                        controller.updateSettings(
+                          settings.copyWith(mistakeLimit: selection.first),
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('sudoku.settings.nextGame'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: palette.textSecondary,
+                    ),
                   ),
                 ],
-                selected: <ThemeMode>{theme.mode},
-                onSelectionChanged: (selection) =>
-                    theme.setMode(selection.first),
               ),
-              const SizedBox(height: 18),
-              _Label(context.tr('sudoku.settings.language'), palette),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const <ButtonSegment<String>>[
-                  ButtonSegment<String>(value: 'en', label: Text('English')),
-                  ButtonSegment<String>(value: 'ar', label: Text('العربية')),
+              const SizedBox(height: 14),
+              _Section(
+                title: context.tr('sudoku.settings.group.look'),
+                palette: palette,
+                children: <Widget>[
+                  SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
+                    segments: <ButtonSegment<ThemeMode>>[
+                      ButtonSegment<ThemeMode>(
+                        value: ThemeMode.system,
+                        icon: const Icon(Icons.brightness_auto_rounded),
+                        label: Text(context.tr('sudoku.settings.themeSystem')),
+                      ),
+                      ButtonSegment<ThemeMode>(
+                        value: ThemeMode.light,
+                        icon: const Icon(Icons.light_mode_rounded),
+                        label: Text(context.tr('sudoku.settings.themeLight')),
+                      ),
+                      ButtonSegment<ThemeMode>(
+                        value: ThemeMode.dark,
+                        icon: const Icon(Icons.dark_mode_rounded),
+                        label: Text(context.tr('sudoku.settings.themeDark')),
+                      ),
+                    ],
+                    selected: <ThemeMode>{theme.mode},
+                    onSelectionChanged: (selection) =>
+                        theme.setMode(selection.first),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: const <ButtonSegment<String>>[
+                      ButtonSegment<String>(
+                        value: 'en',
+                        label: Text('English'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'ar',
+                        label: Text('العربية'),
+                      ),
+                    ],
+                    selected: <String>{locales.locale.languageCode},
+                    onSelectionChanged: (selection) =>
+                        locales.setLocale(Locale(selection.first)),
+                  ),
                 ],
-                selected: <String>{locales.locale.languageCode},
-                onSelectionChanged: (selection) =>
-                    locales.setLocale(Locale(selection.first)),
               ),
             ],
           ),
@@ -131,26 +206,132 @@ class SettingsSheet extends StatelessWidget {
       },
     );
   }
+
+  static TextStyle _labelStyle(SudokuPalette palette) {
+    return TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+      color: palette.textPrimary,
+    );
+  }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text, this.palette);
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.palette,
+    required this.children,
+  });
 
-  final String text;
+  final String title;
   final SudokuPalette palette;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: palette.textSecondary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: palette.textSecondary,
+            ),
+          ),
         ),
-      ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          decoration: BoxDecoration(
+            color: palette.surfaceStrong.withValues(
+              alpha: palette.isDark ? 0.55 : 0.6,
+            ),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VolumeRow extends StatelessWidget {
+  const _VolumeRow({
+    required this.icon,
+    required this.label,
+    required this.enabled,
+    required this.volume,
+    required this.onToggle,
+    required this.onVolume,
+    required this.onVolumeEnd,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool enabled;
+  final double volume;
+  final ValueChanged<bool> onToggle;
+  final ValueChanged<double> onVolume;
+  final ValueChanged<double> onVolumeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SudokuPalette.of(context);
+    return Column(
+      children: <Widget>[
+        _SwitchRow(
+          icon: icon,
+          label: label,
+          value: enabled,
+          onChanged: onToggle,
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: enabled
+              ? SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 5,
+                    activeTrackColor: palette.accent,
+                    inactiveTrackColor: palette.accent.withValues(alpha: 0.18),
+                    thumbColor: palette.accent,
+                    overlayColor: palette.accent.withValues(alpha: 0.14),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.volume_mute_rounded,
+                        size: 18,
+                        color: palette.textSecondary,
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: volume,
+                          onChanged: onVolume,
+                          onChangeEnd: onVolumeEnd,
+                          semanticFormatterCallback: (value) =>
+                              '${(value * 100).round()}%',
+                        ),
+                      ),
+                      Icon(
+                        Icons.volume_up_rounded,
+                        size: 18,
+                        color: palette.textSecondary,
+                      ),
+                    ],
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 }
@@ -173,6 +354,7 @@ class _SwitchRow extends StatelessWidget {
     final palette = SudokuPalette.of(context);
     return SwitchListTile.adaptive(
       contentPadding: EdgeInsets.zero,
+      dense: true,
       value: value,
       onChanged: onChanged,
       title: Row(

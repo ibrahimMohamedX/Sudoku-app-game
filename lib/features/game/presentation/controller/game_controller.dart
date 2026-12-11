@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:sudoku/core/core.dart';
 
 import '../../data/game_repository.dart';
@@ -43,6 +44,9 @@ class GameController extends ChangeNotifier {
   GameSession? _session;
   GameResult? _result;
   Timer? _timer;
+  AppLifecycleListener? _lifecycle;
+  Future<void> _queue = Future<void>.value();
+  bool _recorded = false;
   String? _dailyKey;
   bool _generating = false;
   bool _disposed = false;
@@ -74,6 +78,12 @@ class GameController extends ChangeNotifier {
   Future<void> load() async {
     _settings = _repository.loadSettings();
     _stats = _repository.loadStats();
+    _lifecycle ??= AppLifecycleListener(
+      onStateChange: (state) {
+        _feedback.setAppActive(state == AppLifecycleState.resumed);
+      },
+    );
+    _feedback.syncMusic();
     final saved = _repository.loadGame();
     if (saved != null) {
       _session = GameSession(saved.state);
@@ -83,29 +93,33 @@ class GameController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> startNew(SudokuDifficulty difficulty, {int? seed}) async {
+  Future<bool> startNew(SudokuDifficulty difficulty, {int? seed}) async {
     if (_generating) {
-      return;
+      return false;
     }
-    _dailyKey = null;
-    await _generate(difficulty, seed);
+    return _generate(difficulty, seed, null);
   }
 
-  Future<void> startDaily() async {
+  Future<bool> startDaily() async {
     if (_generating) {
-      return;
+      return false;
     }
     final today = DateTime.now();
-    _dailyKey = DailyChallenge.keyFor(today);
-    await _generate(
+    return _generate(
       DailyChallenge.difficultyFor(today),
       DailyChallenge.seedFor(today),
+      DailyChallenge.keyFor(today),
     );
   }
 
-  Future<void> _generate(SudokuDifficulty difficulty, int? seed) async {
+  Future<bool> _generate(
+    SudokuDifficulty difficulty,
+    int? seed,
+    String? dailyKey,
+  ) async {
     _generating = true;
     _notify();
+    var started = false;
     try {
       final json = await compute(_generateInIsolate, <String, Object?>{
         'difficulty': difficulty.index,
@@ -113,13 +127,17 @@ class GameController extends ChangeNotifier {
       });
       final puzzle = SudokuPuzzle.fromJson(json);
       if (puzzle == null || _disposed) {
-        return;
+        return false;
       }
       _result = null;
+      _recorded = false;
+      _dailyKey = dailyKey;
       _session = GameSession.start(puzzle, maxMistakes: _settings.mistakeLimit);
       seconds.value = 0;
       _startTimer();
-      await _save();
+      _save();
+      _feedback.syncMusic();
+      started = true;
     } catch (error, stackTrace) {
       AppLogger.error(
         'Puzzle generation failed',
@@ -131,6 +149,7 @@ class GameController extends ChangeNotifier {
       _generating = false;
       _notify();
     }
+    return started;
   }
 
   void resume() {
@@ -150,7 +169,7 @@ class GameController extends ChangeNotifier {
     }
     session.pause();
     _stopTimer();
-    unawaited(_save());
+    _save();
     _notify();
   }
 
@@ -188,14 +207,16 @@ class GameController extends ChangeNotifier {
 
   void toggleNotes() => _run((session) => session.toggleNotesMode());
 
-  Future<void> updateSettings(GameSettings settings) async {
+  Future<void> updateSettings(
+    GameSettings settings, {
+    bool persist = true,
+  }) async {
     _settings = settings;
-    final session = _session;
-    if (session != null && !session.state.isFinished) {
-      session.setMaxMistakes(settings.mistakeLimit);
-    }
+    _feedback.syncMusic();
     _notify();
-    await _repository.saveSettings(settings);
+    if (persist) {
+      _enqueue(() => _repository.saveSettings(settings));
+    }
   }
 
   Future<void> leaveGame() async {
@@ -211,7 +232,7 @@ class GameController extends ChangeNotifier {
     }
     session.pause();
     _stopTimer();
-    await _save();
+    _save();
     _notify();
   }
 
@@ -220,7 +241,7 @@ class GameController extends ChangeNotifier {
     _session = null;
     _result = null;
     _dailyKey = null;
-    await _repository.clearGame();
+    _enqueue(_repository.clearGame);
     _notify();
   }
 
@@ -240,16 +261,18 @@ class GameController extends ChangeNotifier {
       }
     }
     _playFeedback(events);
+    _feedback.syncMusic();
     if (session.state.isFinished) {
       _finish(session.state);
     } else {
-      unawaited(_save());
+      _save();
     }
     _notify();
   }
 
   void _playFeedback(List<GameEvent> events) {
     bool has(GameEventType type) => events.any((event) => event.type == type);
+    final digitDone = has(GameEventType.digitComplete);
     if (has(GameEventType.won)) {
       _feedback.sound(GameSound.win);
       _feedback.haptic(GameHaptic.heavy);
@@ -257,13 +280,19 @@ class GameController extends ChangeNotifier {
       _feedback.sound(GameSound.lose);
       _feedback.haptic(GameHaptic.error);
     } else if (has(GameEventType.unitComplete)) {
-      _feedback.sound(GameSound.complete);
+      _feedback.sound(GameSound.unit);
+      _feedback.haptic(GameHaptic.medium);
+    } else if (digitDone) {
+      _feedback.sound(GameSound.digit);
       _feedback.haptic(GameHaptic.medium);
     } else if (has(GameEventType.mistake)) {
       _feedback.sound(GameSound.error);
       _feedback.haptic(GameHaptic.error);
     } else if (has(GameEventType.correct)) {
-      _feedback.sound(GameSound.correct);
+      final correct = events.firstWhere(
+        (event) => event.type == GameEventType.correct,
+      );
+      _feedback.tone(correct.digit);
       _feedback.haptic(GameHaptic.light);
     } else if (has(GameEventType.hint)) {
       _feedback.sound(GameSound.hint);
@@ -271,19 +300,27 @@ class GameController extends ChangeNotifier {
     } else if (has(GameEventType.erase)) {
       _feedback.sound(GameSound.erase);
       _feedback.haptic(GameHaptic.selection);
-    } else if (has(GameEventType.undo) || has(GameEventType.redo)) {
+    } else if (has(GameEventType.undo)) {
       _feedback.sound(GameSound.undo);
       _feedback.haptic(GameHaptic.selection);
+    } else if (has(GameEventType.redo)) {
+      _feedback.sound(GameSound.redo);
+      _feedback.haptic(GameHaptic.selection);
     } else if (has(GameEventType.noteToggle) || has(GameEventType.autoNotes)) {
-      _feedback.sound(GameSound.note);
+      _feedback.sound(GameSound.pencil);
       _feedback.haptic(GameHaptic.selection);
     } else if (has(GameEventType.select)) {
+      _feedback.sound(GameSound.tap);
       _feedback.haptic(GameHaptic.selection);
     }
   }
 
   void _finish(GameState finished) {
     _stopTimer();
+    if (_recorded) {
+      return;
+    }
+    _recorded = true;
     final won = finished.status == GameStatus.won;
     final previousBest = _stats.of(finished.puzzle.difficulty).bestSeconds;
     _stats = _stats.recordResult(
@@ -305,8 +342,9 @@ class GameController extends ChangeNotifier {
           (previousBest == null || finished.seconds < previousBest),
       streak: _stats.currentStreak,
     );
-    unawaited(_repository.saveStats(_stats));
-    unawaited(_repository.clearGame());
+    final snapshot = _stats;
+    _enqueue(() => _repository.saveStats(snapshot));
+    _enqueue(_repository.clearGame);
   }
 
   void _startTimer() {
@@ -319,7 +357,7 @@ class GameController extends ChangeNotifier {
       session.tick();
       seconds.value = session.state.seconds;
       if (session.state.seconds % 5 == 0) {
-        unawaited(_save());
+        _save();
       }
     });
   }
@@ -329,12 +367,28 @@ class GameController extends ChangeNotifier {
     _timer = null;
   }
 
-  Future<void> _save() async {
+  void _save() {
     final session = _session;
     if (session == null || session.state.isFinished) {
       return;
     }
-    await _repository.saveGame(session.state, dailyKey: _dailyKey);
+    final snapshot = session.state;
+    final key = _dailyKey;
+    _enqueue(() => _repository.saveGame(snapshot, dailyKey: key));
+  }
+
+  void _enqueue(Future<void> Function() job) {
+    _queue = _queue.then((_) => job()).catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      AppLogger.error(
+        'Persistence failed',
+        error: error,
+        stackTrace: stackTrace,
+        tag: 'game',
+      );
+    });
   }
 
   void _notify() {
@@ -346,6 +400,7 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _lifecycle?.dispose();
     _stopTimer();
     unawaited(_events.close());
     seconds.dispose();
