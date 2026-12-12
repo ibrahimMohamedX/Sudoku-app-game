@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:sudoku/core/core.dart';
 import 'app.dart';
 import 'config/app_env.dart';
+import 'features/journey/journey_screen.dart';
 import 'features/game/game_module.dart';
 import 'features/game/presentation/controller/game_controller.dart';
 import 'features/game/presentation/screens/game_screen.dart';
@@ -28,13 +29,17 @@ Future<void> main() async {
       enableLogging: kDebugMode,
     ),
     initialLocation: '/',
-    publicPaths: const <String>{'/', '/game', '/stats'},
+    publicPaths: const <String>{'/', '/game', '/stats', '/journey'},
     modules: <CoreModule>[registerGameDependencies],
     routes: <RouteSpec>[
       GoRouteSpec(path: '/', builder: (context, state) => const HomeScreen()),
       GoRouteSpec(
         path: '/game',
         builder: (context, state) => const GameScreen(),
+      ),
+      GoRouteSpec(
+        path: '/journey',
+        builder: (context, state) => const JourneyScreen(),
       ),
       GoRouteSpec(
         path: '/stats',

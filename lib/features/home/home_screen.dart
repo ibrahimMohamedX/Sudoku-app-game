@@ -11,6 +11,7 @@ import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/settings/daily_challenge.dart';
 import '../game/presentation/controller/game_controller.dart';
 import '../game/presentation/widgets/settings_sheet.dart';
+import 'modes_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -171,9 +172,22 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+    return Wrap(
+      alignment: WrapAlignment.end,
+      runSpacing: 10,
       children: <Widget>[
+        _IconPill(
+          icon: Icons.bolt_rounded,
+          label: context.tr('sudoku.modes'),
+          onTap: () => showModesSheet(context, controller),
+        ),
+        const SizedBox(width: 10),
+        _IconPill(
+          icon: Icons.map_rounded,
+          label: context.tr('sudoku.journey'),
+          onTap: () => context.pushRoute<void>('/journey'),
+        ),
+        const SizedBox(width: 10),
         _IconPill(
           icon: Icons.bar_chart_rounded,
           label: context.tr('sudoku.stats'),

@@ -7,6 +7,8 @@ import '../../../../shared/utils/time_format.dart';
 import '../../../../shared/widgets/pill_button.dart';
 import '../controller/game_result.dart';
 import 'confetti_overlay.dart';
+import '../../domain/stats/points_rules.dart';
+import '../../../../shared/widgets/pop_in.dart';
 
 class ResultOverlay extends StatelessWidget {
   const ResultOverlay({
@@ -14,11 +16,15 @@ class ResultOverlay extends StatelessWidget {
     required this.result,
     required this.onAgain,
     required this.onHome,
+    required this.points,
+    this.onRevive,
   });
 
   final GameResult result;
   final VoidCallback onAgain;
   final VoidCallback onHome;
+  final int points;
+  final VoidCallback? onRevive;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +151,48 @@ class ResultOverlay extends StatelessWidget {
                         color: palette.error,
                       ),
                     ],
+                    const SizedBox(height: 14),
+                    if (won)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (var i = 0; i < 3; i++)
+                            PopIn(
+                              delay: i * 220,
+                              child: Icon(
+                                i < result.rating
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                size: i == 1 ? 56 : 42,
+                                color: palette.saffron,
+                              ),
+                            ),
+                        ],
+                      ),
+                    _Badge(
+                      icon: Icons.stars_rounded,
+                      label: context.tr(
+                        'sudoku.result.points',
+                        args: <String, Object?>{
+                          'n': result.pointsEarned,
+                          'total': points,
+                        },
+                      ),
+                      color: palette.error,
+                    ),
                     const SizedBox(height: 24),
+                    if (onRevive != null) ...<Widget>[
+                      PillButton(
+                        label: context.tr(
+                          'sudoku.result.revive',
+                          args: <String, Object?>{'n': PointsRules.reviveCost},
+                        ),
+                        icon: Icons.favorite_rounded,
+                        onTap: onRevive!,
+                        expand: true,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     PillButton(
                       label: context.tr('sudoku.result.again'),
                       icon: Icons.replay_rounded,
