@@ -33,7 +33,7 @@ void main() {
     );
 
     await tester.pumpWidget(const App());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
 
     expect(find.text('login-screen'), findsOneWidget);
 

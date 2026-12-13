@@ -9,6 +9,7 @@ import '../../shared/widgets/press_scale.dart';
 import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/stats/game_stats.dart';
 import '../game/presentation/controller/game_controller.dart';
+import 'progress_panel.dart';
 
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key});
@@ -72,6 +73,7 @@ class StatsScreen extends StatelessWidget {
                       const SizedBox(height: 20),
                       _Summary(stats: stats, palette: palette),
                       const SizedBox(height: 18),
+                      ProgressPanel(controller: controller),
                       for (final difficulty in SudokuDifficulty.values)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),

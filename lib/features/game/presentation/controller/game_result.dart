@@ -9,6 +9,8 @@ class GameResult {
     required this.hintsUsed,
     required this.isNewBest,
     required this.streak,
+    this.pointsEarned = 0,
+    this.rating = 0,
   });
 
   final bool won;
@@ -18,4 +20,6 @@ class GameResult {
   final int hintsUsed;
   final bool isNewBest;
   final int streak;
+  final int pointsEarned;
+  final int rating;
 }
