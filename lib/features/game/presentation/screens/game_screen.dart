@@ -211,6 +211,14 @@ class _GameScreenState extends State<GameScreen> {
                           result: _controller.result!,
                           onAgain: _playAgain,
                           onHome: _goHome,
+                          points: _controller.points,
+                          onRevive: _controller.canRevive
+                              ? () {
+                                  if (_controller.revive()) {
+                                    setState(() => _resultVisible = false);
+                                  }
+                                }
+                              : null,
                         ),
                       ),
                     if (_controller.isGenerating)
@@ -244,15 +252,11 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _playAgain() async {
-    final difficulty = _controller.state?.puzzle.difficulty;
-    if (difficulty == null) {
-      return;
-    }
     setState(() {
       _resultVisible = false;
       _resultScheduled = false;
     });
-    await _controller.startNew(difficulty);
+    await _controller.replay();
   }
 
   Future<void> _goHome() async {

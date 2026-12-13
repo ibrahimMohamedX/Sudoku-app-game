@@ -11,6 +11,8 @@ import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/settings/daily_challenge.dart';
 import '../game/presentation/controller/game_controller.dart';
 import '../game/presentation/widgets/settings_sheet.dart';
+import 'modes_sheet.dart';
+import '../journey/journey_art.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -171,9 +173,28 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+    return Wrap(
+      alignment: WrapAlignment.end,
+      runSpacing: 10,
       children: <Widget>[
+        _IconPill(
+          icon: Icons.bolt_rounded,
+          label: context.tr('sudoku.modes'),
+          onTap: () => showModesSheet(context, controller),
+        ),
+        const SizedBox(width: 10),
+        _IconPill(
+          icon: Icons.person_rounded,
+          label: context.tr('sudoku.profile'),
+          onTap: () => context.pushRoute<void>('/profile'),
+        ),
+        const SizedBox(width: 10),
+        _IconPill(
+          icon: Icons.map_rounded,
+          label: context.tr('sudoku.journey'),
+          onTap: () => context.pushRoute<void>('/journey'),
+        ),
+        const SizedBox(width: 10),
         _IconPill(
           icon: Icons.bar_chart_rounded,
           label: context.tr('sudoku.stats'),
@@ -381,7 +402,9 @@ class _DailyCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: palette.surface,
+          gradient: const LinearGradient(
+            colors: <Color>[Color(0xFFF29F3D), Color(0xFFD9534F)],
+          ),
           borderRadius: BorderRadius.circular(26),
           boxShadow: <BoxShadow>[
             BoxShadow(
@@ -397,7 +420,7 @@ class _DailyCard extends StatelessWidget {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                color: palette.saffron.withValues(alpha: 0.2),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: loading
@@ -423,7 +446,7 @@ class _DailyCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: palette.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -433,7 +456,7 @@ class _DailyCard extends StatelessWidget {
                         : '${DailyChallenge.keyFor(today).substring(6)}/${DailyChallenge.keyFor(today).substring(4, 6)}  ·  ${context.tr('sudoku.level.${level.name}')}',
                     style: TextStyle(
                       fontSize: 13,
-                      color: palette.textSecondary,
+                      color: Colors.white,
                     ),
                   ),
                 ],
@@ -444,7 +467,7 @@ class _DailyCard extends StatelessWidget {
                 children: <Widget>[
                   Icon(
                     Icons.local_fire_department_rounded,
-                    color: palette.error,
+                    color: Colors.white,
                     size: 22,
                   ),
                   const SizedBox(width: 2),
@@ -453,7 +476,7 @@ class _DailyCard extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: SudokuDesign.latinFont,
                       fontWeight: FontWeight.w700,
-                      color: palette.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                 ],
@@ -488,7 +511,12 @@ class _LevelTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: palette.surface,
+          gradient: LinearGradient(
+            colors: <Color>[
+              zoneColors[difficulty.index].$2,
+              zoneColors[difficulty.index].$3,
+            ],
+          ),
           borderRadius: BorderRadius.circular(22),
           boxShadow: <BoxShadow>[
             BoxShadow(
@@ -500,9 +528,9 @@ class _LevelTile extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            _Dots(
-              level: difficulty.index + 1,
-              color: _levelColor(palette, difficulty),
+            CustomPaint(
+              size: const Size.square(64),
+              painter: SceneryPainter(difficulty.index),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -514,7 +542,7 @@ class _LevelTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: palette.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -529,7 +557,7 @@ class _LevelTile extends StatelessWidget {
                           ),
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: palette.textSecondary,
+                      color: Colors.white70,
                     ),
                   ),
                 ],
@@ -553,41 +581,3 @@ class _LevelTile extends StatelessWidget {
   }
 }
 
-Color _levelColor(SudokuPalette palette, SudokuDifficulty difficulty) {
-  return switch (difficulty) {
-    SudokuDifficulty.easy => palette.success,
-    SudokuDifficulty.medium => palette.accent,
-    SudokuDifficulty.hard => palette.saffron,
-    SudokuDifficulty.expert => palette.error,
-  };
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.level, required this.color});
-
-  final int level;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 34,
-      height: 34,
-      child: GridView.count(
-        crossAxisCount: 2,
-        mainAxisSpacing: 5,
-        crossAxisSpacing: 5,
-        physics: const NeverScrollableScrollPhysics(),
-        children: <Widget>[
-          for (var i = 0; i < 4; i++)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: i < level ? color : color.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}

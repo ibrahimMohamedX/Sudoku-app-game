@@ -4,6 +4,7 @@ import '../../../../shared/theme/sudoku_design.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../../../shared/widgets/press_scale.dart';
 import '../../domain/session/game_state.dart';
+import '../../../journey/journey_art.dart';
 
 class NumberPad extends StatelessWidget {
   const NumberPad({super.key, required this.state, required this.onDigit});
@@ -62,8 +63,9 @@ class _PadKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final complete = remaining <= 0;
     final usable = enabled && !complete;
-    final background = active ? palette.accent : palette.surface;
-    final foreground = active ? palette.onAccent : palette.textPrimary;
+    final (_, land, deep) = zoneColors[(digit - 1) % 4];
+    final background = active ? deep : land;
+    const foreground = Colors.white;
     return PressScale(
       onTap: usable ? onTap : null,
       semanticLabel: '$digit',
@@ -86,9 +88,8 @@ class _PadKey extends StatelessWidget {
             ),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: palette.shadow,
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+                color: deep,
+                offset: Offset(0, active ? 2 : 6),
               ),
             ],
           ),
