@@ -14,6 +14,10 @@ import '../../domain/session/game_state.dart';
 import '../../domain/settings/daily_challenge.dart';
 import '../../domain/settings/game_settings.dart';
 import '../../domain/stats/game_stats.dart';
+import '../../domain/stats/journey.dart';
+import '../../domain/stats/modes.dart';
+import '../../domain/stats/points_rules.dart';
+import '../../domain/stats/progress.dart';
 import '../feedback/game_feedback.dart';
 import 'game_result.dart';
 
@@ -100,6 +104,98 @@ class GameController extends ChangeNotifier {
     return _generate(difficulty, seed, null);
   }
 
+  late final List<int> journeyStars = _repository.loadJourneyStars();
+
+  Future<bool> startJourney(int stage) async {
+    if (_generating) {
+      return false;
+    }
+    return _generate(
+      Journey.difficultyOf(stage),
+      Journey.seedOf(stage),
+      Journey.key(stage),
+    );
+  }
+
+  int _survivalHearts = 3;
+
+  Future<bool> startMode(
+    GameMode mode, {
+    SudokuDifficulty? difficulty,
+    int hearts = 3,
+  }) async {
+    if (_generating) {
+      return false;
+    }
+    _survivalHearts = hearts;
+    return _generate(
+      difficulty ??
+          (mode == GameMode.survival
+              ? SudokuDifficulty.easy
+              : SudokuDifficulty.medium),
+      null,
+      Modes.key(mode),
+    );
+  }
+
+  Future<bool> replay() async {
+    final mode = Modes.of(_dailyKey);
+    final last = state;
+    if (mode == GameMode.survival &&
+        last != null &&
+        last.status == GameStatus.won) {
+      final next = last.puzzle.difficulty.index + 1;
+      return startMode(
+        GameMode.survival,
+        difficulty: SudokuDifficulty.values[next.clamp(0, 3)],
+        hearts: last.maxMistakes - last.mistakes,
+      );
+    }
+    if (mode != null) {
+      return startMode(mode);
+    }
+    final stage = Journey.stageOf(_dailyKey);
+    if (stage != null) {
+      return startJourney(stage);
+    }
+    final difficulty = state?.puzzle.difficulty;
+    return difficulty != null && await startNew(difficulty);
+  }
+
+  late final List<GameRecord> history = _repository.loadHistory();
+  late final Set<String> unlocked = _repository.loadBadges();
+
+  void _saveHistory() {
+    final snapshot = List<GameRecord>.of(history);
+    _enqueue(() => _repository.saveHistory(snapshot));
+  }
+
+  void _record(GameState finished) {
+    history.add(
+      GameRecord(
+        won: finished.status == GameStatus.won,
+        seconds: finished.seconds,
+        mistakes: finished.mistakes,
+        hints: finished.hintsUsed,
+      ),
+    );
+    if (history.length > 200) {
+      history.removeAt(0);
+    }
+    _saveHistory();
+    final fresh = Progress.achievements(_stats, history, journeyStars).entries
+        .where((e) => e.value && !unlocked.contains(e.key))
+        .map((e) => e.key)
+        .toList();
+    if (fresh.isEmpty) {
+      return;
+    }
+    unlocked.addAll(fresh);
+    final badges = Set<String>.of(unlocked);
+    _enqueue(() => _repository.saveBadges(badges));
+    _setPoints(points + fresh.length * Progress.achievementReward);
+  }
+
   Future<bool> startDaily() async {
     if (_generating) {
       return false;
@@ -132,8 +228,19 @@ class GameController extends ChangeNotifier {
       _result = null;
       _recorded = false;
       _dailyKey = dailyKey;
-      _session = GameSession.start(puzzle, maxMistakes: _settings.mistakeLimit);
-      seconds.value = 0;
+      _session = GameSession.start(puzzle, maxMistakes:
+            Journey.stageOf(dailyKey) != null &&
+                Journey.isChallenge(Journey.stageOf(dailyKey)!)
+            ? 1
+            : switch (Modes.of(dailyKey)) {
+                GameMode.noMistakes => 1,
+                GameMode.survival => _survivalHearts,
+                _ => _settings.mistakeLimit,
+              },
+      );
+      seconds.value = Modes.of(dailyKey) == GameMode.timeAttack
+          ? Modes.timeLimit
+          : 0;
       _startTimer();
       _save();
       _feedback.syncMusic();
@@ -315,6 +422,56 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  GameStats? _statsBeforeLoss;
+
+  int get points => _cachedPoints ?? _repository.loadPoints();
+
+  bool get canRevive =>
+      _session?.state.status == GameStatus.lost &&
+      !_session!.state.revived &&
+      Modes.of(_dailyKey) != GameMode.timeAttack &&
+      _statsBeforeLoss != null &&
+      points >= PointsRules.reviveCost;
+
+  bool revive() {
+    if (!canRevive || !_session!.revive()) {
+      return false;
+    }
+    _setPoints(points - PointsRules.reviveCost);
+    final previous = _statsBeforeLoss!;
+    _stats = previous;
+    _statsBeforeLoss = null;
+    if (history.isNotEmpty) {
+      history.removeLast();
+      _saveHistory();
+    }
+    _recorded = false;
+    _result = null;
+    _enqueue(() => _repository.saveStats(previous));
+    _save();
+    _startTimer();
+    _feedback.syncMusic();
+    _notify();
+    return true;
+  }
+
+  int? _cachedPoints;
+
+  void _setPoints(int value) {
+    _cachedPoints = value;
+    _enqueue(() => _repository.savePoints(value));
+  }
+
+  int _rate(GameState finished) {
+    final stars = Journey.stars(
+      mistakes: finished.mistakes,
+      hints: finished.hintsUsed,
+      revived: finished.revived,
+    );
+    final par = (finished.puzzle.difficulty.index + 1) * 360;
+    return stars == 3 && finished.seconds > par ? 2 : stars;
+  }
+
   void _finish(GameState finished) {
     _stopTimer();
     if (_recorded) {
@@ -323,12 +480,40 @@ class GameController extends ChangeNotifier {
     _recorded = true;
     final won = finished.status == GameStatus.won;
     final previousBest = _stats.of(finished.puzzle.difficulty).bestSeconds;
+    final repeatedDaily =
+        _dailyKey != null && _stats.dailyDone.contains(_dailyKey);
+    final stage = Journey.stageOf(_dailyKey);
+    var earned = won && !repeatedDaily ? PointsRules.reward(finished) : 0;
+    if (won && stage != null) {
+      final previous = journeyStars[stage];
+      final stars = Journey.stars(
+        mistakes: finished.mistakes,
+        hints: finished.hintsUsed,
+        revived: finished.revived,
+      );
+      if (previous > 0) {
+        earned = 0;
+      } else if (stage % Journey.zoneSize == Journey.zoneSize - 1) {
+        earned += 100;
+      }
+      if (stars > previous) {
+        journeyStars[stage] = stars;
+        final snapshotStars = List<int>.of(journeyStars);
+        _enqueue(() => _repository.saveJourneyStars(snapshotStars));
+      }
+    }
+    _statsBeforeLoss = won ? null : _stats;
+    if (earned > 0) {
+      _setPoints(points + earned);
+    }
     _stats = _stats.recordResult(
       difficulty: finished.puzzle.difficulty,
       won: won,
       seconds: finished.seconds,
       hintsUsed: finished.hintsUsed,
-      dailyKey: _dailyKey,
+      dailyKey: stage == null && Modes.of(_dailyKey) == null
+          ? _dailyKey
+          : null,
     );
     _result = GameResult(
       won: won,
@@ -341,7 +526,10 @@ class GameController extends ChangeNotifier {
           finished.hintsUsed == 0 &&
           (previousBest == null || finished.seconds < previousBest),
       streak: _stats.currentStreak,
+      pointsEarned: earned,
+      rating: won ? _rate(finished) : 0,
     );
+    _record(finished);
     final snapshot = _stats;
     _enqueue(() => _repository.saveStats(snapshot));
     _enqueue(_repository.clearGame);
@@ -355,7 +543,16 @@ class GameController extends ChangeNotifier {
         return;
       }
       session.tick();
-      seconds.value = session.state.seconds;
+      final timed = Modes.of(_dailyKey) == GameMode.timeAttack;
+      seconds.value = timed
+          ? Modes.timeLimit - session.state.seconds
+          : session.state.seconds;
+      if (timed && session.state.seconds >= Modes.timeLimit) {
+        session.timeUp();
+        _finish(session.state);
+        _notify();
+        return;
+      }
       if (session.state.seconds % 5 == 0) {
         _save();
       }

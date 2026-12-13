@@ -57,3 +57,15 @@ SFX: no clipping, DC under 0.002, peaks between -6 and -0.9 dBFS; tails trimmed.
 4. `audioplayers ^6.1.0` has not been resolved against pub.dev here. The MP3 loop may show a tiny seam on some players despite the fades.
 5. Hard puzzles are graded as requested ~92-95% of the time; otherwise the closest easier grade is returned and labelled honestly.
 6. Hint explanations cover singles; if elimination techniques were needed first, they are only named, not drawn.
+
+## Points and revive (2026-12-12)
+
+Points are awarded on wins (once per daily) and saved locally; one revive per game costs 120. Not compiled or tested. Pending: stats dashboard, Journey, achievements, profile, new modes, visual and audio redesign, learning assistant.
+
+Journey (40 stages, stars, unlocks, challenge stages, zone bonus) added. Not compiled or tested.
+
+Dashboard panel, player level, history and achievements added. Not compiled or tested.
+
+Time Attack, No Mistakes, Survival and performance rating added. Not compiled or tested.
+
+Journey zone colours and pop-in animations, animated result stars. Not compiled or tested.

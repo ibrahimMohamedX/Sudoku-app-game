@@ -45,6 +45,24 @@ class GameSession {
     return const <GameEvent>[];
   }
 
+  void timeUp() {
+    if (_state.isPlaying) {
+      _state = _state.copyWith(status: GameStatus.lost);
+    }
+  }
+
+  bool revive() {
+    if (_state.status != GameStatus.lost || _state.revived) {
+      return false;
+    }
+    _state = _state.copyWith(
+      status: GameStatus.playing,
+      mistakes: _state.maxMistakes - 1,
+      revived: true,
+    );
+    return true;
+  }
+
   List<GameEvent> input(int digit) {
     final cell = _state.selected;
     if (!_state.isPlaying || cell < 0 || digit < 1 || digit > 9) {

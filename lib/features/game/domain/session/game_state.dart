@@ -21,6 +21,7 @@ class GameState {
     this.mistakes = 0,
     this.maxMistakes = 3,
     this.hintsUsed = 0,
+    this.revived = false,
     this.seconds = 0,
     this.status = GameStatus.playing,
     this.undoStack = const <BoardSnapshot>[],
@@ -46,6 +47,7 @@ class GameState {
   final int mistakes;
   final int maxMistakes;
   final int hintsUsed;
+  final bool revived;
   final int seconds;
   final GameStatus status;
   final List<BoardSnapshot> undoStack;
@@ -149,6 +151,7 @@ class GameState {
     int? mistakes,
     int? maxMistakes,
     int? hintsUsed,
+    bool? revived,
     int? seconds,
     GameStatus? status,
     List<BoardSnapshot>? undoStack,
@@ -166,6 +169,7 @@ class GameState {
       mistakes: mistakes ?? this.mistakes,
       maxMistakes: maxMistakes ?? this.maxMistakes,
       hintsUsed: hintsUsed ?? this.hintsUsed,
+      revived: revived ?? this.revived,
       seconds: seconds ?? this.seconds,
       status: status ?? this.status,
       undoStack: undoStack ?? this.undoStack,
@@ -184,6 +188,7 @@ class GameState {
     'mistakes': mistakes,
     'maxMistakes': maxMistakes,
     'hintsUsed': hintsUsed,
+    'revived': revived,
     'seconds': seconds,
     'status': status.name,
     'hinted': hintedCells,
@@ -249,6 +254,7 @@ class GameState {
       mistakes: _intOr(json['mistakes'], 0),
       maxMistakes: _intOr(json['maxMistakes'], 3),
       hintsUsed: _intOr(json['hintsUsed'], 0),
+      revived: json['revived'] == true,
       seconds: _intOr(json['seconds'], 0),
       status: status == GameStatus.paused ? GameStatus.playing : status,
       hintedCells: hinted,
