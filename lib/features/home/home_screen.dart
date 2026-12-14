@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
@@ -15,6 +17,8 @@ import '../game/presentation/widgets/settings_sheet.dart';
 import 'modes_sheet.dart';
 import '../journey/journey_art.dart';
 import '../onboarding/first_run_intro.dart';
+import '../onboarding/play_mode_ask.dart';
+import '../../shared/settings/play_mode.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,13 +35,32 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // The three-step intro runs once, on the very first launch.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
+      if (mounted) {
+        unawaited(_firstRun());
+      }
+    });
+  }
+
+  /// First launch asks how the player wants to play, then teaches (or gets
+  /// out of the way) accordingly. The answer is stored and editable later.
+  Future<void> _firstRun() async {
+    final store = PlayModeStore();
+    if (!store.hasChosen) {
+      final mode = await showPlayModeAsk(context);
+      if (mode == null || !mounted) {
         return;
       }
-      FirstRunIntro.show(context);
-    });
+      await store.save(mode);
+    }
+    if (!mounted) {
+      return;
+    }
+    if (store.mode.showsIntro) {
+      await FirstRunIntro.show(context);
+    } else {
+      await FirstRunIntro.markSeen();
+    }
   }
 
   Future<void> _start(SudokuDifficulty difficulty) async {

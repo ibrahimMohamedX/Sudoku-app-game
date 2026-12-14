@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
+import '../../../../shared/settings/play_mode.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../domain/settings/game_settings.dart';
 import '../controller/game_controller.dart';
@@ -36,6 +37,8 @@ class SettingsSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              _PlayStyleSection(palette: palette),
+              const SizedBox(height: 18),
               _Section(
                 title: context.tr('sudoku.settings.group.audio'),
                 palette: palette,
@@ -373,6 +376,69 @@ class _SwitchRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PlayStyleSection extends StatefulWidget {
+  const _PlayStyleSection({required this.palette});
+
+  final SudokuPalette palette;
+
+  @override
+  State<_PlayStyleSection> createState() => _PlayStyleSectionState();
+}
+
+class _PlayStyleSectionState extends State<_PlayStyleSection> {
+  final PlayModeStore _store = PlayModeStore();
+  late PlayMode _mode = _store.mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    return _Section(
+      title: context.tr('sudoku.settings.group.play'),
+      palette: palette,
+      children: <Widget>[
+        for (final mode in PlayMode.values)
+          InkWell(
+            onTap: () {
+              setState(() => _mode = mode);
+              _store.save(mode);
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    _mode == mode
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    size: 20,
+                    color: _mode == mode ? palette.accent : palette.textSecondary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      context.tr(mode.labelKey),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (mode.teaches)
+                    Text(
+                      context.tr('sudoku.settings.teaches'),
+                      style: TextStyle(fontSize: 11, color: palette.textSecondary),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

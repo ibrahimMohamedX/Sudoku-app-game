@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sudoku/core/core.dart';
 
+import '../../../../shared/settings/play_mode.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../../../shared/widgets/ambient_background.dart';
 import '../../../../shared/widgets/pill_button.dart';
@@ -26,6 +27,7 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
+  bool _coachDismissed = false;
   late final GameController _controller = DevCore.locator<GameController>();
   late final AppLifecycleListener _lifecycle;
   final FocusNode _focus = FocusNode(debugLabel: 'sudoku-game');
@@ -333,6 +335,7 @@ class _GameScreenState extends State<GameScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
                         header,
+                        _coach(state, palette),
                         hint,
                         const SizedBox(height: 28),
                         tools,
@@ -368,6 +371,7 @@ class _GameScreenState extends State<GameScreen> {
                 children: <Widget>[
                   header,
                   const SizedBox(height: 18),
+                  _coach(state, palette),
                   _boardStack(state, boardSize, palette),
                   hint,
                   const SizedBox(height: 18),
@@ -380,6 +384,51 @@ class _GameScreenState extends State<GameScreen> {
           ),
         );
       },
+    );
+  }
+
+  /// Guided play offers the hint button until the player has placed a digit;
+  /// free play never does.
+  Widget _coach(GameState state, SudokuPalette palette) {
+    if (_coachDismissed || !PlayModeStore().mode.teaches) {
+      return const SizedBox.shrink();
+    }
+    for (var cell = 0; cell < 81; cell++) {
+      if (state.values[cell] != 0 && !state.isGiven(cell)) {
+        return const SizedBox.shrink();
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: palette.accent.withValues(alpha: palette.isDark ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.accent.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.lightbulb_rounded, size: 18, color: palette.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                context.tr('sudoku.coach.tip'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: palette.textPrimary,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () => setState(() => _coachDismissed = true),
+              icon: Icon(Icons.close_rounded, size: 18, color: palette.textSecondary),
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
