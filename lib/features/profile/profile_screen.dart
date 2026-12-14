@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
@@ -7,6 +9,9 @@ import '../../shared/widgets/ambient_background.dart';
 import '../../shared/widgets/brand_header.dart';
 import '../../shared/widgets/logo_mark.dart';
 import '../../shared/widgets/pop_in.dart';
+import '../../shared/utils/time_format.dart';
+import '../game/domain/engine/sudoku_difficulty.dart';
+import '../game/domain/stats/game_stats.dart';
 import '../game/presentation/controller/game_controller.dart';
 import '../stats/progress_panel.dart';
 
@@ -45,6 +50,8 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   ProgressPanel(controller: controller, profile: true),
+                  const SizedBox(height: 16),
+                  _BestTimes(controller: controller, palette: palette),
                   const SizedBox(height: 16),
                   Row(
                     children: <Widget>[
@@ -122,6 +129,137 @@ class _Tile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _BestTimes extends StatelessWidget {
+  const _BestTimes({required this.controller, required this.palette});
+
+  final GameController controller;
+  final SudokuPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(BrandShape.rLg),
+        border: Border.all(color: Brand.hairlineFor(palette.isDark)),
+        boxShadow: Brand.lift(),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.tr('sudoku.profile.bestTimes'),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: palette.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: <Widget>[
+              const SizedBox(width: 20),
+              const Spacer(),
+              Text(
+                context.tr('sudoku.profile.played'),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
+                  color: palette.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 14),
+              SizedBox(
+                width: 58,
+                child: Text(
+                  context.tr('sudoku.profile.best'),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          for (final difficulty in SudokuDifficulty.values)
+            _BestRow(
+              difficulty: difficulty,
+              level: controller.stats.of(difficulty),
+              palette: palette,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BestRow extends StatelessWidget {
+  const _BestRow({
+    required this.difficulty,
+    required this.level,
+    required this.palette,
+  });
+
+  final SudokuDifficulty difficulty;
+  final LevelStats level;
+  final SudokuPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final best = level.bestSeconds;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              gradient: Brand.sweep,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.tr('sudoku.level.${difficulty.name}'),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: palette.textPrimary,
+              ),
+            ),
+          ),
+          Text(
+            level.played == 0 ? '—' : '${level.played}',
+            style: TextStyle(fontSize: 12.5, color: palette.textSecondary),
+          ),
+          const SizedBox(width: 14),
+          SizedBox(
+            width: 58,
+            child: Text(
+              best == null ? '—' : TimeFormat.clock(best),
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: palette.textPrimary,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
