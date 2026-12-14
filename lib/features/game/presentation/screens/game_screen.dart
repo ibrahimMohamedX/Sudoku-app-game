@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -274,9 +275,11 @@ class _GameScreenState extends State<GameScreen> {
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Landscape and tablet: the board sits on the left at the size the
+        // height allows and the controls take a fixed column on the right.
         final wide =
-            constraints.maxWidth >= 860 &&
-            constraints.maxWidth > constraints.maxHeight * 1.15;
+            constraints.maxWidth >= 700 &&
+            constraints.maxWidth > constraints.maxHeight;
         final header = GameHeader(
           controller: _controller,
           state: state,
@@ -309,9 +312,14 @@ class _GameScreenState extends State<GameScreen> {
         );
         final pad = NumberPad(state: state, onDigit: _controller.input);
         if (wide) {
-          final boardSize = (constraints.maxHeight - 56).clamp(280.0, 760.0);
+          final sideWidth = (constraints.maxWidth * 0.36).clamp(320.0, 460.0);
+          final boardSize = <double>[
+            constraints.maxHeight - 48,
+            constraints.maxWidth - sideWidth - 88,
+            720,
+          ].reduce(math.min).clamp(240.0, 720.0);
           return Padding(
-            padding: const EdgeInsets.all(28),
+            padding: const EdgeInsets.all(24),
             child: Row(
               children: <Widget>[
                 Expanded(
@@ -319,7 +327,7 @@ class _GameScreenState extends State<GameScreen> {
                 ),
                 const SizedBox(width: 32),
                 SizedBox(
-                  width: 420,
+                  width: sideWidth,
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -338,14 +346,22 @@ class _GameScreenState extends State<GameScreen> {
             ),
           );
         }
+        // Portrait: the board is square, so it is limited by the width, by the
+        // height left over after the chrome, and by a cap that keeps a tablet
+        // from turning into a wall of grid.
         const reserved = 60.0 + 92.0 + 72.0 + 64.0;
         final available = constraints.maxHeight - reserved;
-        final boardSize = (constraints.maxWidth - 32)
-            .clamp(240.0, 640.0)
-            .clamp(0.0, available < 240 ? 240.0 : available);
+        // The column is capped and padded, so the board is measured against
+        // the column, not the window: a tablet must not draw a grid wider
+        // than the space it was given.
+        final column = math.min(constraints.maxWidth, 560.0);
+        final boardSize = <double>[
+          column - 32,
+          available < 240 ? 240 : available,
+        ].reduce(math.min).clamp(200.0, 528.0);
         return Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
+            constraints: const BoxConstraints(maxWidth: 560),
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
               child: Column(
