@@ -41,16 +41,20 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// First launch asks how the player wants to play, then teaches (or gets
-  /// out of the way) accordingly. The answer is stored and editable later.
+  /// First launch asks how the player wants to play, and only after that
+  /// answer does it teach (or get out of the way). The question is asked once:
+  /// a dismissed dialog counts as an answer, so the choice is never put to the
+  /// player again - it lives in Settings from then on.
   Future<void> _firstRun() async {
     final store = PlayModeStore();
     if (!store.hasChosen) {
       final mode = await showPlayModeAsk(context);
-      if (mode == null || !mounted) {
+      if (!mounted) {
         return;
       }
-      await store.save(mode);
+      // Dismissed: keep the default the store already reports, but record it,
+      // so this is the one and only time the question is asked.
+      await store.save(mode ?? store.mode);
     }
     if (!mounted) {
       return;
