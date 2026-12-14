@@ -6,6 +6,7 @@ import 'package:sudoku/core/core.dart';
 import 'app.dart';
 import 'config/app_env.dart';
 import 'features/profile/profile_screen.dart';
+import 'features/settings/settings_screen.dart';
 import 'features/journey/journey_screen.dart';
 import 'features/game/game_module.dart';
 import 'features/game/presentation/controller/game_controller.dart';
@@ -30,7 +31,14 @@ Future<void> main() async {
       enableLogging: kDebugMode,
     ),
     initialLocation: '/',
-    publicPaths: const <String>{'/', '/game', '/stats', '/journey', '/profile'},
+    publicPaths: const <String>{
+      '/',
+      '/game',
+      '/stats',
+      '/journey',
+      '/profile',
+      '/settings',
+    },
     modules: <CoreModule>[registerGameDependencies],
     routes: <RouteSpec>[
       GoRouteSpec(path: '/', builder: (context, state) => const HomeScreen()),
@@ -49,6 +57,10 @@ Future<void> main() async {
       GoRouteSpec(
         path: '/stats',
         builder: (context, state) => const StatsScreen(),
+      ),
+      GoRouteSpec(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
     ],
   );

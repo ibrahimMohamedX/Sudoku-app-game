@@ -15,7 +15,6 @@ import '../widgets/game_header.dart';
 import '../widgets/hint_card.dart';
 import '../widgets/number_pad.dart';
 import '../widgets/result_overlay.dart';
-import '../widgets/settings_sheet.dart';
 import '../widgets/sudoku_board.dart';
 import '../widgets/tool_bar.dart';
 
@@ -248,7 +247,7 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _openSettings() async {
     final wasPlaying = _controller.state?.isPlaying ?? false;
     _controller.pause();
-    await showSettingsSheet(context, _controller);
+    await context.pushRoute<void>('/settings');
     if (mounted && wasPlaying) {
       _controller.resume();
     }

@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
-import '../../../../shared/settings/play_mode.dart';
-import '../../../../shared/theme/sudoku_palette.dart';
-import '../../domain/settings/game_settings.dart';
-import '../controller/game_controller.dart';
+import '../../shared/settings/play_mode.dart';
+import '../../shared/theme/sudoku_palette.dart';
+import '../game/domain/settings/game_settings.dart';
+import '../game/presentation/controller/game_controller.dart';
 
-Future<void> showSettingsSheet(
-  BuildContext context,
-  GameController controller,
-) {
-  return showAppBottomSheet<void>(
-    context: context,
-    title: context.tr('sudoku.settings'),
-    builder: (sheetContext) => SettingsSheet(controller: controller),
-  );
-}
-
-class SettingsSheet extends StatelessWidget {
-  const SettingsSheet({super.key, required this.controller});
+/// The settings themselves, with no chrome of their own. The settings page
+/// wraps them in a Scaffold; nothing else opens them.
+class SettingsBody extends StatelessWidget {
+  const SettingsBody({
+    super.key,
+    required this.controller,
+    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 32),
+  });
 
   final GameController controller;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +28,7 @@ class SettingsSheet extends StatelessWidget {
       builder: (context, _) {
         final settings = controller.settings;
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,

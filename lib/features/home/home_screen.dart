@@ -13,7 +13,6 @@ import '../../shared/widgets/press_scale.dart';
 import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/settings/daily_challenge.dart';
 import '../game/presentation/controller/game_controller.dart';
-import '../game/presentation/widgets/settings_sheet.dart';
 import 'modes_sheet.dart';
 import '../journey/journey_art.dart';
 import '../onboarding/first_run_intro.dart';
@@ -241,7 +240,7 @@ class _TopBar extends StatelessWidget {
         _IconPill(
           icon: Icons.tune_rounded,
           label: context.tr('sudoku.settings'),
-          onTap: () => showSettingsSheet(context, controller),
+          onTap: () => context.pushRoute<void>('/settings'),
         ),
       ],
     );
