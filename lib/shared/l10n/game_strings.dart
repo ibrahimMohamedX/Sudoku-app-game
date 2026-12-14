@@ -108,6 +108,34 @@ abstract final class GameStrings {
     'sudoku.play.guided.body': 'A short intro, and a nudge when you are stuck.',
     'sudoku.play.both': 'Both',
     'sudoku.play.both.body': 'Start free, with the intro and hints one tap away.',
+    'sudoku.plan.title': 'What should your home screen show?',
+    'sudoku.plan.sub': 'You can change this later in Settings.',
+    'sudoku.plan.journey': 'Journey plan',
+    'sudoku.plan.journey.body':
+        'A path of levels. The difficulty cards stay off the home screen.',
+    'sudoku.plan.free': 'Free play',
+    'sudoku.plan.free.body':
+        'Any difficulty you like. The journey stays on the screen, locked until you open it.',
+    'sudoku.plan.both': 'Both',
+    'sudoku.plan.both.body':
+        'The difficulty cards and an open journey, side by side.',
+    'sudoku.plan.locked.title': 'Start the journey plan?',
+    'sudoku.plan.locked.body':
+        'The journey is a path of levels that opens as you finish them. Free play stays available either way.',
+    'sudoku.plan.locked.start': 'Start the journey',
+    'sudoku.plan.locked.cancel': 'Not now',
+    'sudoku.plan.card.level': 'Level {n} of {total}',
+    'sudoku.plan.card.done': 'All {total} levels complete',
+    'sudoku.plan.card.locked': 'Locked',
+    'sudoku.mistake.title': 'How many mistakes do you allow?',
+    'sudoku.mistake.sub':
+        'Three is the usual. You can change this later in Settings, but only by confirming it.',
+    'sudoku.mistake.confirm.title': 'Change the mistake limit?',
+    'sudoku.mistake.confirm.body':
+        'The limit becomes {limit} from your next game. The game in play keeps the limit it started with.',
+    'sudoku.mistake.confirm.ok': 'Change it',
+    'sudoku.mistake.confirm.cancel': 'Keep it',
+    'sudoku.settings.group.home': 'Home screen',
     'sudoku.settings.group.play': 'Play style',
     'sudoku.settings.teaches': 'Teaches',
     'sudoku.coach.tip': 'Tap a cell, then a number. The bulb explains a move.',
@@ -252,6 +280,33 @@ abstract final class GameStrings {
     'sudoku.play.guided.body': 'مقدمة قصيرة، وتلميح حين تعلق.',
     'sudoku.play.both': 'الاثنان',
     'sudoku.play.both.body': 'ابدأ بحرية، والمقدمة والتلميحات على بعد لمسة.',
+    'sudoku.plan.title': 'إيه اللي يظهر في الصفحة الرئيسية؟',
+    'sudoku.plan.sub': 'تقدر تغيّر ده بعدين من الإعدادات.',
+    'sudoku.plan.journey': 'خطة الرحلة',
+    'sudoku.plan.journey.body':
+        'مسار من المراحل، وكروت الصعوبة بتختفي من الرئيسية.',
+    'sudoku.plan.free': 'لعب حر',
+    'sudoku.plan.free.body':
+        'أي صعوبة تحبها. الرحلة تفضل ظاهرة لكن مقفولة لحد ما تفتحها.',
+    'sudoku.plan.both': 'الاثنان',
+    'sudoku.plan.both.body': 'كروت الصعوبة والرحلة مفتوحة، جنب بعض.',
+    'sudoku.plan.locked.title': 'نبدأ خطة الرحلة؟',
+    'sudoku.plan.locked.body':
+        'الرحلة مسار مراحل بتفتح كل ما تخلص مرحلة. اللعب الحر متاح في الحالتين.',
+    'sudoku.plan.locked.start': 'ابدأ الرحلة',
+    'sudoku.plan.locked.cancel': 'مش دلوقتي',
+    'sudoku.plan.card.level': 'المرحلة {n} من {total}',
+    'sudoku.plan.card.done': 'خلصت الـ{total} مرحلة كلهم',
+    'sudoku.plan.card.locked': 'مقفولة',
+    'sudoku.mistake.title': 'كام غلطة مسموحة؟',
+    'sudoku.mistake.sub':
+        'التلاتة هي المعتاد. تقدر تغيّرها بعدين من الإعدادات، لكن بتأكيد.',
+    'sudoku.mistake.confirm.title': 'تغيّر حد الأخطاء؟',
+    'sudoku.mistake.confirm.body':
+        'الحد هيبقى {limit} من اللعبة الجاية. اللعبة اللي شغالة دلوقتي بتفضل بحدها.',
+    'sudoku.mistake.confirm.ok': 'غيّرها',
+    'sudoku.mistake.confirm.cancel': 'سيبها',
+    'sudoku.settings.group.home': 'الصفحة الرئيسية',
     'sudoku.settings.group.play': 'طريقة اللعب',
     'sudoku.settings.teaches': 'يعلّم',
     'sudoku.coach.tip': 'المس خانة ثم رقماً. المصباح يشرح الحركة.',

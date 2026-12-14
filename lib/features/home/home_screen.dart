@@ -12,12 +12,13 @@ import '../../shared/widgets/logo_mark.dart';
 import '../../shared/widgets/press_scale.dart';
 import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/settings/daily_challenge.dart';
+import '../game/domain/stats/journey.dart';
 import '../game/presentation/controller/game_controller.dart';
 import 'modes_sheet.dart';
 import '../journey/journey_art.dart';
-import '../onboarding/first_run_intro.dart';
-import '../onboarding/play_mode_ask.dart';
-import '../../shared/settings/play_mode.dart';
+import '../onboarding/first_run_flow.dart';
+import '../onboarding/play_plan_ask.dart';
+import '../../shared/settings/play_plan.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -41,29 +42,27 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// First launch asks how the player wants to play, and only after that
-  /// answer does it teach (or get out of the way). The question is asked once:
-  /// a dismissed dialog counts as an answer, so the choice is never put to the
-  /// player again - it lives in Settings from then on.
+  /// The first-launch questions, in order, asked once each: language, how much
+  /// teaching (and its intro), the mistake limit, then what the home screen
+  /// offers. FirstRunFlow owns the order and the "already answered" checks.
   Future<void> _firstRun() async {
-    final store = PlayModeStore();
-    if (!store.hasChosen) {
-      final mode = await showPlayModeAsk(context);
-      if (!mounted) {
+    await FirstRunFlow.run(context);
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  /// The journey opens straight away for plans that offer it. Free play keeps
+  /// it on the screen but asks first, so the cards stay the main path.
+  Future<void> _openJourney() async {
+    final plan = PlayPlanStore().plan;
+    if (plan.journeyNeedsUnlock) {
+      final open = await showJourneyUnlockAsk(context);
+      if (!open || !mounted) {
         return;
       }
-      // Dismissed: keep the default the store already reports, but record it,
-      // so this is the one and only time the question is asked.
-      await store.save(mode ?? store.mode);
     }
-    if (!mounted) {
-      return;
-    }
-    if (store.mode.showsIntro) {
-      await FirstRunIntro.show(context);
-    } else {
-      await FirstRunIntro.markSeen();
-    }
+    await context.pushRoute<void>('/journey');
   }
 
   Future<void> _start(SudokuDifficulty difficulty) async {
@@ -104,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = SudokuPalette.of(context);
+    final plan = PlayPlanStore().plan;
     return Scaffold(
       backgroundColor: palette.backgroundBottom,
       body: AmbientBackground(
@@ -117,7 +117,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                     children: <Widget>[
-                      _TopBar(controller: _controller),
+                      _TopBar(
+                        controller: _controller,
+                        plan: plan,
+                        onJourney: _openJourney,
+                      ),
                       const SizedBox(height: 18),
                       const _Brand(),
                       const SizedBox(height: 26),
@@ -131,39 +135,54 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 14),
                       ],
+                      if (plan.offersJourney) ...<Widget>[
+                        _Reveal(
+                          index: 1,
+                          child: _JourneyCard(
+                            controller: _controller,
+                            locked: plan.journeyNeedsUnlock,
+                            onTap: _openJourney,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       _Reveal(
-                        index: 1,
+                        index: 2,
                         child: _DailyCard(
                           controller: _controller,
                           loading: _startingDaily,
                           onTap: _startDaily,
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      _Reveal(
-                        index: 2,
-                        child: Text(
-                          context.tr('sudoku.home.newGame'),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      for (var i = 0; i < SudokuDifficulty.values.length; i++)
+                      if (plan.offersFreePlay) ...<Widget>[
+                        const SizedBox(height: 22),
                         _Reveal(
-                          index: 3 + i,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _LevelTile(
-                              difficulty: SudokuDifficulty.values[i],
-                              loading: _starting == SudokuDifficulty.values[i],
-                              onTap: () => _start(SudokuDifficulty.values[i]),
+                          index: 3,
+                          child: Text(
+                            context.tr('sudoku.home.newGame'),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        for (var i = 0; i < SudokuDifficulty.values.length; i++)
+                          _Reveal(
+                            index: 4 + i,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _LevelTile(
+                                difficulty: SudokuDifficulty.values[i],
+                                loading:
+                                    _starting == SudokuDifficulty.values[i],
+                                onTap: () =>
+                                    _start(SudokuDifficulty.values[i]),
+                              ),
+                            ),
+                          ),
+                      ],
                     ],
                   ),
                 ),
@@ -207,9 +226,15 @@ class _Reveal extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.controller});
+  const _TopBar({
+    required this.controller,
+    required this.plan,
+    required this.onJourney,
+  });
 
   final GameController controller;
+  final PlayPlan plan;
+  final VoidCallback onJourney;
 
   @override
   Widget build(BuildContext context) {
@@ -229,11 +254,13 @@ class _TopBar extends StatelessWidget {
           onTap: () => context.pushRoute<void>('/profile'),
         ),
         const SizedBox(width: 10),
-        _IconPill(
-          icon: Icons.map_rounded,
-          label: context.tr('sudoku.journey'),
-          onTap: () => context.pushRoute<void>('/journey'),
-        ),
+        if (plan.offersJourney)
+          _IconPill(
+            icon: Icons.map_rounded,
+            label: context.tr('sudoku.journey'),
+            locked: plan.journeyNeedsUnlock,
+            onTap: onJourney,
+          ),
         const SizedBox(width: 10),
         _IconPill(
           icon: Icons.bar_chart_rounded,
@@ -256,11 +283,15 @@ class _IconPill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.locked = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// Shows a small lock on the pill: there, but asking first.
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +313,29 @@ class _IconPill extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, size: 22, color: palette.textPrimary),
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            Icon(icon, size: 22, color: palette.textPrimary),
+            if (locked)
+              Positioned(
+                right: 6,
+                bottom: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.lock_rounded,
+                    size: 11,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -501,6 +554,184 @@ class _DailyCard extends StatelessWidget {
                   ),
                 ],
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The journey as a card on the home screen, so every plan shows what it
+/// promises: the journey alone, the cards plus the journey, or the journey
+/// waiting locked beside the cards.
+class _JourneyCard extends StatelessWidget {
+  const _JourneyCard({
+    required this.controller,
+    required this.locked,
+    required this.onTap,
+  });
+
+  final GameController controller;
+  final bool locked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SudokuPalette.of(context);
+    final stars = controller.journeyStars;
+    final firstOpen = stars.indexWhere((s) => s == 0);
+    final done = firstOpen < 0 ? Journey.stages : firstOpen;
+    final stage = done.clamp(0, Journey.stages - 1);
+    final earned = stars.fold<int>(0, (sum, s) => sum + s);
+    final zone = stage ~/ Journey.zoneSize;
+    final (_, land, deep) = zoneColors[zone];
+    return PressScale(
+      onTap: onTap,
+      scale: 0.98,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(BrandShape.rLg),
+          border: Border.all(color: Brand.hairlineFor(palette.isDark)),
+          boxShadow: Brand.lift(),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[land, deep],
+                ),
+                borderRadius: BorderRadius.circular(BrandShape.rSm),
+                boxShadow: Brand.lift(),
+              ),
+              child: CustomPaint(
+                painter: SceneryPainter(zone, isDark: palette.isDark),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        context.tr('sudoku.journey'),
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: palette.textPrimary,
+                        ),
+                      ),
+                      if (locked) ...<Widget>[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Brand.hairlineFor(palette.isDark),
+                            ),
+                          ),
+                          child: Text(
+                            context.tr('sudoku.plan.card.locked'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (earned > 0) ...<Widget>[
+                        const Spacer(),
+                        Icon(
+                          Icons.star_rounded,
+                          size: 15,
+                          color: Brand.yellow,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '$earned',
+                          style: TextStyle(
+                            fontFamily: SudokuDesign.latinFont,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    done >= Journey.stages
+                        ? context.tr(
+                            'sudoku.plan.card.done',
+                            args: <String, Object?>{'total': Journey.stages},
+                          )
+                        : '${context.tr('sudoku.plan.card.level', args: <String, Object?>{'n': stage + 1, 'total': Journey.stages})}  ·  ${context.tr('sudoku.level.${Journey.difficultyOf(stage).name}')}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: Stack(
+                      children: <Widget>[
+                        Container(
+                          height: 5,
+                          color: Brand.hairlineFor(palette.isDark),
+                        ),
+                        FractionallySizedBox(
+                          widthFactor: done / Journey.stages,
+                          child: Container(
+                            height: 5,
+                            decoration: const BoxDecoration(
+                              gradient: Brand.sweep,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: locked
+                  ? BoxDecoration(
+                      color: palette.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Brand.hairlineFor(palette.isDark),
+                      ),
+                    )
+                  : BoxDecoration(
+                      gradient: Brand.sweep,
+                      shape: BoxShape.circle,
+                      boxShadow: Brand.lift(Brand.indigo),
+                    ),
+              child: Icon(
+                locked ? Icons.lock_rounded : Icons.play_arrow_rounded,
+                color: locked ? palette.textSecondary : Colors.white,
+                size: locked ? 17 : 20,
+              ),
+            ),
           ],
         ),
       ),

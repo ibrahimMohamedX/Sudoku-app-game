@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
 import '../../shared/settings/play_mode.dart';
+import '../../shared/settings/play_plan.dart';
 import '../../shared/theme/sudoku_palette.dart';
 import '../game/domain/settings/game_settings.dart';
+import '../onboarding/mistake_limit_ask.dart';
 import '../game/presentation/controller/game_controller.dart';
 
 /// The settings themselves, with no chrome of their own. The settings page
@@ -34,6 +36,8 @@ class SettingsBody extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               _PlayStyleSection(palette: palette),
+              const SizedBox(height: 18),
+              _HomePlanSection(palette: palette),
               const SizedBox(height: 18),
               _Section(
                 title: context.tr('sudoku.settings.group.audio'),
@@ -137,10 +141,20 @@ class SettingsBody extends StatelessWidget {
                         ),
                     ],
                     selected: <int>{settings.mistakeLimit},
-                    onSelectionChanged: (selection) =>
-                        controller.updateSettings(
-                          settings.copyWith(mistakeLimit: selection.first),
-                        ),
+                    onSelectionChanged: (selection) async {
+                      final limit = selection.first;
+                      if (limit == settings.mistakeLimit) {
+                        return;
+                      }
+                      // Not changed except by confirming it.
+                      final ok = await confirmMistakeLimit(context, limit);
+                      if (!ok) {
+                        return;
+                      }
+                      await controller.updateSettings(
+                        settings.copyWith(mistakeLimit: limit),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -430,6 +444,66 @@ class _PlayStyleSectionState extends State<_PlayStyleSection> {
                       context.tr('sudoku.settings.teaches'),
                       style: TextStyle(fontSize: 11, color: palette.textSecondary),
                     ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _HomePlanSection extends StatefulWidget {
+  const _HomePlanSection({required this.palette});
+
+  final SudokuPalette palette;
+
+  @override
+  State<_HomePlanSection> createState() => _HomePlanSectionState();
+}
+
+class _HomePlanSectionState extends State<_HomePlanSection> {
+  final PlayPlanStore _store = PlayPlanStore();
+  late PlayPlan _plan = _store.plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    return _Section(
+      title: context.tr('sudoku.settings.group.home'),
+      palette: palette,
+      children: <Widget>[
+        for (final plan in PlayPlan.values)
+          InkWell(
+            onTap: () {
+              setState(() => _plan = plan);
+              _store.save(plan);
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    _plan == plan
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    size: 20,
+                    color: _plan == plan
+                        ? palette.accent
+                        : palette.textSecondary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      context.tr(plan.labelKey),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
