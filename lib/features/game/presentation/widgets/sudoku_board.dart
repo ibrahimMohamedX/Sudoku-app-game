@@ -393,8 +393,11 @@ class _CellView extends StatelessWidget {
         '$value',
         style: TextStyle(
           fontFamily: SudokuDesign.latinFont,
-          fontSize: size * 0.56,
-          fontWeight: given ? FontWeight.w700 : FontWeight.w600,
+          // The givens are the printed puzzle: heavy, full ink, larger.
+          // What the player puts in is lighter, smaller and in the accent
+          // hue, so the puzzle and the answer never read as the same thing.
+          fontSize: size * (given ? 0.58 : 0.5),
+          fontWeight: given ? FontWeight.w700 : FontWeight.w400,
           color: color,
           height: 1,
         ),
