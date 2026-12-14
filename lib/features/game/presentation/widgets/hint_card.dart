@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
+import '../../../../shared/theme/brand.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../../../shared/widgets/pill_button.dart';
 import '../../domain/session/hint_info.dart';
@@ -27,10 +28,7 @@ class HintCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: palette.saffron.withValues(alpha: 0.7),
-          width: 1.5,
-        ),
+        border: Border.all(color: Brand.hairlineFor(palette.isDark)),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: palette.shadow,

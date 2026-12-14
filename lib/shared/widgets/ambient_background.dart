@@ -2,8 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/brand.dart';
 import '../theme/sudoku_palette.dart';
 
+/// The canvas: a cool blue wash with the icon's colours drifting through it.
+/// Calm enough to read a grid on, alive enough not to feel dead.
 class AmbientBackground extends StatelessWidget {
   const AmbientBackground({super.key, required this.child});
 
@@ -18,22 +21,42 @@ class AmbientBackground extends StatelessWidget {
         fit: StackFit.expand,
         children: <Widget>[
           Positioned(
-            top: -140,
-            left: -120,
+            top: -160,
+            left: -130,
             child: _Orb(
-              size: 360,
-              color: palette.accent.withValues(
-                alpha: palette.isDark ? 0.16 : 0.12,
+              size: 400,
+              color: Brand.blue.withValues(
+                alpha: palette.isDark ? 0.22 : 0.20,
               ),
             ),
           ),
           Positioned(
-            bottom: -170,
-            right: -140,
+            top: 120,
+            right: -170,
             child: _Orb(
               size: 420,
-              color: palette.saffron.withValues(
-                alpha: palette.isDark ? 0.11 : 0.14,
+              color: Brand.violet.withValues(
+                alpha: palette.isDark ? 0.20 : 0.14,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -190,
+            left: -60,
+            child: _Orb(
+              size: 400,
+              color: Brand.cyan.withValues(
+                alpha: palette.isDark ? 0.14 : 0.18,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 40,
+            right: -30,
+            child: _Orb(
+              size: 220,
+              color: Brand.yellow.withValues(
+                alpha: palette.isDark ? 0.10 : 0.16,
               ),
             ),
           ),
@@ -80,7 +103,7 @@ class _Drift extends StatefulWidget {
 class _DriftState extends State<_Drift> with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 28),
+    duration: const Duration(seconds: 26),
   );
 
   @override
@@ -104,11 +127,12 @@ class _DriftState extends State<_Drift> with SingleTickerProviderStateMixin {
       child: RepaintBoundary(
         child: CustomPaint(
           painter: _DriftPainter(_motion, <Color>[
-            palette.accent,
-            palette.saffron,
-            palette.success,
-            palette.error,
-          ]),
+            Brand.blue,
+            Brand.violet,
+            Brand.cyan,
+            Brand.yellow,
+            Brand.orange,
+          ], palette.isDark ? 0.22 : 0.14),
         ),
       ),
     );
@@ -116,34 +140,42 @@ class _DriftState extends State<_Drift> with SingleTickerProviderStateMixin {
 }
 
 class _DriftPainter extends CustomPainter {
-  _DriftPainter(this.motion, this.colors) : super(repaint: motion);
+  _DriftPainter(this.motion, this.colors, this.alpha) : super(repaint: motion);
 
   final Animation<double> motion;
   final List<Color> colors;
+  final double alpha;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < 16; i++) {
+    for (var i = 0; i < 14; i++) {
       final progress = (motion.value * (1 + i % 3) + i * 0.137) % 1;
-      final side = 22.0 + i % 4 * 9;
+      final side = 24.0 + i % 4 * 10;
       canvas.save();
       canvas.translate(
         (i * 0.618 % 1) * size.width +
-            math.sin(progress * math.pi * 4 + i) * 18,
+            math.sin(progress * math.pi * 4 + i) * 20,
         size.height + side - progress * (size.height + side * 2),
       );
-      canvas.rotate(math.sin(progress * math.pi * 2 + i) * 0.5);
+      canvas.rotate(math.sin(progress * math.pi * 2 + i) * 0.55);
+      // Rounded tiles, like the icon's squares, not plain circles.
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCircle(center: Offset.zero, radius: side / 2),
-          Radius.circular(side * 0.3),
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: side,
+            height: side * 0.92,
+          ),
+          Radius.circular(side * 0.32),
         ),
-        Paint()..color = colors[i % colors.length].withValues(alpha: 0.2),
+        Paint()..color = colors[i % colors.length].withValues(alpha: alpha),
       );
       canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(_DriftPainter old) => old.colors.first != colors.first;
+  bool shouldRepaint(_DriftPainter old) {
+    return old.colors.first != colors.first || old.alpha != alpha;
+  }
 }

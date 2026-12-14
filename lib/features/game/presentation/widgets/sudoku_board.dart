@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/brand.dart';
 import '../../../../shared/theme/sudoku_design.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../domain/engine/sudoku_geometry.dart';
@@ -234,13 +235,7 @@ class _SudokuBoardState extends State<SudokuBoard>
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: palette.shadow,
-              blurRadius: 28,
-              offset: const Offset(0, 14),
-            ),
-          ],
+          boxShadow: Brand.depth(Brand.indigo),
         ),
         child: ClipRRect(
           borderRadius: radius,
@@ -330,9 +325,8 @@ class _SudokuBoardState extends State<SudokuBoard>
     required bool wrong,
     required bool highlight,
   }) {
-    final boxIndex = SudokuGeometry.box(cell);
-    final alt = (boxIndex ~/ 3 + boxIndex % 3).isOdd;
-    final base = alt ? palette.cellAlt : palette.cellBase;
+    // Every cell is the same paper. Blocks are drawn with lines, never tints.
+    final base = palette.cellBase;
     if (wrong) {
       return palette.errorBg;
     }
@@ -511,8 +505,8 @@ class _GridPainter extends CustomPainter {
       ..color = line
       ..strokeWidth = 1;
     final thick = Paint()
-      ..color = strong.withValues(alpha: 0.85)
-      ..strokeWidth = 2.4;
+      ..color = strong.withValues(alpha: 0.55)
+      ..strokeWidth = 2.2;
     for (var i = 1; i < 9; i++) {
       if (i % 3 == 0) {
         continue;
@@ -527,13 +521,13 @@ class _GridPainter extends CustomPainter {
       canvas.drawLine(Offset(0, offset), Offset(size.width, offset), thick);
     }
     final border = Paint()
-      ..color = strong.withValues(alpha: 0.9)
+      ..color = strong.withValues(alpha: 0.75)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2;
+      ..strokeWidth = 2.4;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Offset.zero & size,
-        Radius.circular(size.width * 0.045),
+        Radius.circular(size.width * 0.03),
       ).deflate(1.6),
       border,
     );

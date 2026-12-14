@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
+import '../../../../shared/theme/brand.dart';
 import '../../../../shared/theme/sudoku_design.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../../../shared/utils/time_format.dart';
@@ -76,7 +77,8 @@ class ResultOverlay extends StatelessWidget {
                         icon: won
                             ? Icons.emoji_events_rounded
                             : Icons.heart_broken_rounded,
-                        color: won ? palette.saffron : palette.error,
+                        color: won ? Brand.yellow : palette.error,
+                        gradient: won ? Brand.sweep : null,
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -171,7 +173,7 @@ class ResultOverlay extends StatelessWidget {
                           'total': points,
                         },
                       ),
-                      color: palette.error,
+                      color: palette.accent,
                     ),
                     const SizedBox(height: 24),
                     if (onRevive != null) ...<Widget>[

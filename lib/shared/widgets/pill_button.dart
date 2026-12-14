@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/brand.dart';
 import '../theme/sudoku_palette.dart';
 import 'press_scale.dart';
 
@@ -46,20 +47,13 @@ class PillButton extends StatelessWidget {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 22),
           decoration: BoxDecoration(
-            color: background,
+            color: tone == PillTone.primary ? null : background,
+            gradient: tone == PillTone.primary ? Brand.sweep : null,
             borderRadius: BorderRadius.circular(26),
             border: tone == PillTone.outline
                 ? Border.all(color: palette.gridLine, width: 1.5)
                 : null,
-            boxShadow: tone == PillTone.primary
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: palette.accent.withValues(alpha: 0.35),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : null,
+            boxShadow: tone == PillTone.primary ? Brand.depth() : null,
           ),
           child: Row(
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,

@@ -5,7 +5,7 @@ import '../../shared/theme/sudoku_design.dart';
 import '../../shared/theme/sudoku_palette.dart';
 import '../../shared/utils/time_format.dart';
 import '../../shared/widgets/ambient_background.dart';
-import '../../shared/widgets/press_scale.dart';
+import '../../shared/widgets/brand_header.dart';
 import '../game/domain/engine/sudoku_difficulty.dart';
 import '../game/domain/stats/game_stats.dart';
 import '../game/presentation/controller/game_controller.dart';
@@ -33,43 +33,9 @@ class StatsScreen extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                     children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          PressScale(
-                            onTap: () => context.popRoute(),
-                            semanticLabel: context.tr('app.back'),
-                            child: Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: palette.surface,
-                                shape: BoxShape.circle,
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(
-                                    color: palette.shadow,
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                Directionality.of(context) == TextDirection.rtl
-                                    ? Icons.arrow_forward_rounded
-                                    : Icons.arrow_back_rounded,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Text(
-                            context.tr('sudoku.stats'),
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                        ],
+                      BrandBar(
+                        title: context.tr('sudoku.stats'),
+                        onBack: () => context.popRoute(),
                       ),
                       const SizedBox(height: 20),
                       _Summary(stats: stats, palette: palette),

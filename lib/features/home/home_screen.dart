@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
+import '../../shared/theme/brand.dart';
 import '../../shared/theme/sudoku_design.dart';
 import '../../shared/widgets/ambient_background.dart';
 import '../../shared/theme/sudoku_palette.dart';
@@ -295,21 +296,9 @@ class _ContinueCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: <Color>[
-              palette.accent,
-              Color.lerp(palette.accent, palette.saffron, 0.35) ??
-                  palette.accent,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: palette.accent.withValues(alpha: 0.35),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          gradient: Brand.sweep,
+          borderRadius: BorderRadius.circular(BrandShape.rLg),
+          boxShadow: Brand.depth(),
         ),
         child: Row(
           children: <Widget>[
@@ -402,17 +391,9 @@ class _DailyCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: <Color>[Color(0xFFF29F3D), Color(0xFFD9534F)],
-          ),
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: palette.shadow,
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          gradient: Brand.sweepDeep,
+          borderRadius: BorderRadius.circular(BrandShape.rLg),
+          boxShadow: Brand.depth(),
         ),
         child: Row(
           children: <Widget>[
@@ -509,30 +490,33 @@ class _LevelTile extends StatelessWidget {
       onTap: onTap,
       scale: 0.98,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: <Color>[
-              zoneColors[difficulty.index].$2,
-              zoneColors[difficulty.index].$3,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: palette.shadow,
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(BrandShape.rLg),
+          border: Border.all(color: Brand.hairlineFor(palette.isDark)),
+          boxShadow: Brand.lift(),
         ),
         child: Row(
           children: <Widget>[
-            CustomPaint(
-              size: const Size.square(64),
-              painter: SceneryPainter(difficulty.index),
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    zoneColors[difficulty.index].$2,
+                    zoneColors[difficulty.index].$3,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(BrandShape.rSm),
+                boxShadow: Brand.lift(),
+              ),
+              child: CustomPaint(painter: SceneryPainter(difficulty.index)),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,9 +524,9 @@ class _LevelTile extends StatelessWidget {
                   Text(
                     context.tr('sudoku.level.${difficulty.name}'),
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 16.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -557,7 +541,7 @@ class _LevelTile extends StatelessWidget {
                           ),
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: Colors.white70,
+                      color: palette.textSecondary,
                     ),
                   ),
                 ],
@@ -569,10 +553,19 @@ class _LevelTile extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2.6),
               )
             else
-              Icon(
-                Icons.play_circle_fill_rounded,
-                color: palette.accent,
-                size: 32,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  gradient: Brand.sweep,
+                  shape: BoxShape.circle,
+                  boxShadow: Brand.lift(Brand.indigo),
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
           ],
         ),

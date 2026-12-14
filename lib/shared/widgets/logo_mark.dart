@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/brand.dart';
 import '../theme/sudoku_palette.dart';
 
 class LogoMark extends StatefulWidget {
@@ -62,14 +63,7 @@ class _LogoPainter extends CustomPainter {
     canvas.drawRRect(
       frame,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            palette.accent,
-            Color.lerp(palette.accent, palette.saffron, 0.45) ?? palette.accent,
-          ],
-        ).createShader(Offset.zero & size),
+        ..shader = Brand.sweep.createShader(Offset.zero & size),
     );
     final pad = size.width * 0.17;
     final cell = (size.width - pad * 2) / 3;

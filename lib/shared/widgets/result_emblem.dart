@@ -2,11 +2,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/brand.dart';
+
 class ResultEmblem extends StatefulWidget {
-  const ResultEmblem({super.key, required this.icon, required this.color});
+  const ResultEmblem({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.gradient,
+  });
 
   final IconData icon;
   final Color color;
+  final Gradient? gradient;
 
   @override
   State<ResultEmblem> createState() => _ResultEmblemState();
@@ -44,11 +52,13 @@ class _ResultEmblemState extends State<ResultEmblem>
             height: 92,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: widget.color,
+              color: widget.gradient == null ? widget.color : null,
+              gradient: widget.gradient,
               border: Border.all(color: Colors.white, width: 5),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: widget.color.withValues(alpha: 0.5),
+                  color: (widget.gradient == null ? widget.color : Brand.indigo)
+                      .withValues(alpha: 0.45),
                   blurRadius: 26,
                 ),
               ],

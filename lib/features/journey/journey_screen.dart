@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
 import '../../shared/theme/sudoku_palette.dart';
+import '../../shared/widgets/brand_header.dart';
 import '../../shared/widgets/pop_in.dart';
 import '../../shared/widgets/press_scale.dart';
 import '../game/domain/stats/journey.dart';
@@ -57,7 +58,7 @@ class _JourneyScreenState extends State<JourneyScreen>
     final palette = SudokuPalette.of(context);
     final stars = _controller.journeyStars;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('sudoku.journey'))),
+      appBar: BrandAppBar(title: context.tr('sudoku.journey')),
       body: ListView.builder(
         controller: _scroll,
         reverse: true,

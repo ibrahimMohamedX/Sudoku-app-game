@@ -1,11 +1,16 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/brand.dart';
 import '../../../../shared/theme/sudoku_design.dart';
 import '../../../../shared/theme/sudoku_palette.dart';
 import '../../../../shared/widgets/press_scale.dart';
 import '../../domain/session/game_state.dart';
-import '../../../journey/journey_art.dart';
 
+/// Nine plain white keys. No rainbow: the digit is ink, the remaining count is
+/// a quiet number under it, and colour appears only on the key that matches
+/// the selected cell.
 class NumberPad extends StatelessWidget {
   const NumberPad({super.key, required this.state, required this.onDigit});
 
@@ -63,47 +68,58 @@ class _PadKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final complete = remaining <= 0;
     final usable = enabled && !complete;
-    final (_, land, deep) = zoneColors[(digit - 1) % 4];
-    final background = active ? deep : land;
-    const foreground = Colors.white;
+    final hairline = Brand.hairlineFor(palette.isDark);
+    final digitColor = active ? palette.onAccent : palette.textPrimary;
+    final countColor = active
+        ? palette.onAccent.withValues(alpha: 0.75)
+        : palette.textSecondary.withValues(alpha: 0.7);
     return PressScale(
       onTap: usable ? onTap : null,
       semanticLabel: '$digit',
-      scale: 0.9,
+      scale: 0.92,
       child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 260),
-        opacity: complete ? 0.25 : 1,
+        duration: BrandMotion.slow,
+        opacity: complete ? 0.28 : 1,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          height: 64,
+          duration: BrandMotion.base,
+          curve: BrandMotion.enter,
+          height: 58,
           decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(16),
+            color: active ? null : palette.surface,
+            gradient: active ? Brand.sweep : null,
+            borderRadius: BorderRadius.circular(BrandShape.rSm),
             border: Border.all(
-              color: notesMode && !active
-                  ? palette.accent.withValues(alpha: 0.55)
-                  : Colors.transparent,
-              width: 1.5,
+              color: active
+                  ? Colors.transparent
+                  : notesMode
+                  ? palette.accent.withValues(alpha: 0.45)
+                  : hairline,
+              width: 1,
             ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: deep,
-                offset: Offset(0, active ? 2 : 6),
-              ),
-            ],
+            boxShadow: active
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: Brand.indigo.withValues(alpha: 0.35),
+                      offset: const Offset(0, 3),
+                      blurRadius: 10,
+                    ),
+                  ]
+                : Brand.lift(),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
+                duration: BrandMotion.base,
                 style: TextStyle(
                   fontFamily: SudokuDesign.latinFont,
-                  fontSize: notesMode ? 21 : 27,
+                  fontSize: notesMode ? 20 : 25,
                   fontWeight: FontWeight.w600,
-                  color: foreground,
+                  color: digitColor,
                   height: 1.1,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
                 child: Text('$digit'),
               ),
@@ -112,10 +128,13 @@ class _PadKey extends StatelessWidget {
                   '$remaining',
                   style: TextStyle(
                     fontFamily: SudokuDesign.latinFont,
-                    fontSize: 10.5,
+                    fontSize: 10,
                     fontWeight: FontWeight.w500,
-                    color: foreground.withValues(alpha: 0.55),
+                    color: countColor,
                     height: 1.2,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
                   ),
                 ),
             ],
