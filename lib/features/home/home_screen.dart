@@ -14,6 +14,7 @@ import '../game/presentation/controller/game_controller.dart';
 import '../game/presentation/widgets/settings_sheet.dart';
 import 'modes_sheet.dart';
 import '../journey/journey_art.dart';
+import '../onboarding/first_run_intro.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -26,6 +27,18 @@ class _HomeScreenState extends State<HomeScreen> {
   late final GameController _controller = DevCore.locator<GameController>();
   SudokuDifficulty? _starting;
   bool _startingDaily = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The three-step intro runs once, on the very first launch.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      FirstRunIntro.show(context);
+    });
+  }
 
   Future<void> _start(SudokuDifficulty difficulty) async {
     if (_controller.isGenerating) {

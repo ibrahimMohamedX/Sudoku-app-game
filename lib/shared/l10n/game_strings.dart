@@ -99,6 +99,21 @@ abstract final class GameStrings {
     'sudoku.profile.bestTimes': 'Best times',
     'sudoku.profile.played': 'Played',
     'sudoku.profile.best': 'Best',
+    'sudoku.intro.skip': 'Skip',
+    'sudoku.intro.next': 'Next',
+    'sudoku.intro.start': 'Start playing',
+    'sudoku.intro.1.title': 'Fill every square',
+    'sudoku.intro.1.body':
+        'Every row, column and 3x3 box holds 1 to 9 once. The heavy digits are the puzzle, the light ones are yours.',
+    'sudoku.intro.1.art': 'Nine digits, one rule',
+    'sudoku.intro.2.title': 'Stuck? Take notes',
+    'sudoku.intro.2.body':
+        'The pencil turns the keypad into notes, so a square can hold the candidates you have not placed yet.',
+    'sudoku.intro.2.art': 'Pencil first, digit later',
+    'sudoku.intro.3.title': 'Ask for a hint',
+    'sudoku.intro.3.body':
+        'The bulb explains the next move in plain words, then places the digit. Hints are always there when you want one.',
+    'sudoku.intro.3.art': 'An explanation, not just an answer',
     'sudoku.result.home': 'Back to menu',
     'sudoku.hint.title': 'Hint',
     'sudoku.hint.reveal': 'Reveal the digit',
@@ -216,6 +231,21 @@ abstract final class GameStrings {
     'sudoku.profile.bestTimes': 'أفضل الأوقات',
     'sudoku.profile.played': 'لعبت',
     'sudoku.profile.best': 'الأفضل',
+    'sudoku.intro.skip': 'تخطي',
+    'sudoku.intro.next': 'التالي',
+    'sudoku.intro.start': 'ابدأ اللعب',
+    'sudoku.intro.1.title': 'املأ كل مربع',
+    'sudoku.intro.1.body':
+        'كل صف وعمود ومربع ٣×٣ يحتوي الأرقام من ١ إلى ٩ مرة واحدة. الأرقام الغامقة هي اللغز، والفاتحة هي أرقامك.',
+    'sudoku.intro.1.art': 'تسعة أرقام وقاعدة واحدة',
+    'sudoku.intro.2.title': 'عالق؟ دوّن ملاحظاتك',
+    'sudoku.intro.2.body':
+        'القلم يحوّل لوحة الأرقام إلى ملاحظات، فيحمل المربع الأرقام المرشحة التي لم تضعها بعد.',
+    'sudoku.intro.2.art': 'القلم أولاً، الرقم لاحقاً',
+    'sudoku.intro.3.title': 'اطلب تلميحاً',
+    'sudoku.intro.3.body':
+        'المصباح يشرح الحركة التالية بكلمات بسيطة ثم يضع الرقم. التلميحات موجودة دائماً حين تريدها.',
+    'sudoku.intro.3.art': 'شرح، لا مجرد إجابة',
     'sudoku.result.home': 'العودة للقائمة',
     'sudoku.hint.title': 'تلميح',
     'sudoku.hint.reveal': 'اكشف الرقم',
