@@ -71,7 +71,9 @@ class _PadKey extends StatelessWidget {
     final hairline = Brand.hairlineFor(palette.isDark);
     final digitColor = active ? palette.onAccent : palette.textPrimary;
     final countColor = active
-        ? palette.onAccent.withValues(alpha: 0.75)
+        ? palette.onAccent.withValues(alpha: 0.85)
+        : palette.isDark
+        ? palette.textSecondary
         : palette.textSecondary.withValues(alpha: 0.7);
     return PressScale(
       onTap: usable ? onTap : null,
@@ -128,7 +130,7 @@ class _PadKey extends StatelessWidget {
                   '$remaining',
                   style: TextStyle(
                     fontFamily: SudokuDesign.latinFont,
-                    fontSize: 10,
+                    fontSize: palette.isDark ? 11 : 10,
                     fontWeight: FontWeight.w500,
                     color: countColor,
                     height: 1.2,

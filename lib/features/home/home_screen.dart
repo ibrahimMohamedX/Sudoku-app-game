@@ -514,7 +514,12 @@ class _LevelTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(BrandShape.rSm),
                 boxShadow: Brand.lift(),
               ),
-              child: CustomPaint(painter: SceneryPainter(difficulty.index)),
+              child: CustomPaint(
+                painter: SceneryPainter(
+                  difficulty.index,
+                  isDark: palette.isDark,
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

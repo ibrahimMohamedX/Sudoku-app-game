@@ -30,7 +30,7 @@ abstract final class Brand {
   static const Color inkDark = Color(0xFF04061F);
   static const Color surfaceDark = Color(0xFF10173F);
   static const Color paperDark = Color(0xFF131A45);
-  static const Color hairlineDark = Color(0xFF2A3468);
+  static const Color hairlineDark = Color(0xFF32407C);
   static const Color textDark = Color(0xFFF2F5FF);
   static const Color textDarkSoft = Color(0xFF98A2D6);
 

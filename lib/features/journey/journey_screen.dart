@@ -128,7 +128,12 @@ class _JourneyScreenState extends State<JourneyScreen>
           );
           return RepaintBoundary(
             child: CustomPaint(
-              painter: SegmentPainter(stage, open, _motion),
+              painter: SegmentPainter(
+                stage,
+                open,
+                _motion,
+                isDark: palette.isDark,
+              ),
               child: Stack(
                 children: <Widget>[
                   Align(

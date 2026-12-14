@@ -439,9 +439,12 @@ abstract final class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
-          return states.contains(WidgetState.selected)
-              ? p.onPrimary
-              : p.textSecondary;
+          if (!states.contains(WidgetState.selected)) {
+            return p.textSecondary;
+          }
+          // on dark the computed onPrimary can land on near-black, which reads
+          // as an off switch; a white knob on the light track is unambiguous.
+          return isLight ? p.onPrimary : const Color(0xFFFFFFFF);
         }),
         trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
           return states.contains(WidgetState.selected)

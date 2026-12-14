@@ -177,15 +177,16 @@ class _LevelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hue = zoneColors[difficulty.index].$2;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Color.alphaBlend(
-          zoneColors[difficulty.index].$2.withValues(alpha: 0.2),
+          hue.withValues(alpha: palette.isDark ? 0.10 : 0.2),
           palette.surface,
         ),
         border: Border.all(
-          color: zoneColors[difficulty.index].$2,
+          color: palette.isDark ? hue.withValues(alpha: 0.8) : hue,
           width: 2,
         ),
         borderRadius: BorderRadius.circular(24),

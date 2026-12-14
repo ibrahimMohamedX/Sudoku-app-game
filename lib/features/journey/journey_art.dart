@@ -21,10 +21,12 @@ const List<(Color, Color, Color)> zoneColors = <(Color, Color, Color)>[
 /// One tile of the map: the trail, the scenery and the zone tint. No sky
 /// field any more, the app's own canvas runs behind the whole screen.
 class SegmentPainter extends CustomPainter {
-  SegmentPainter(this.stage, this.open, this.motion) : super(repaint: motion);
+  SegmentPainter(this.stage, this.open, this.motion, {this.isDark = false})
+    : super(repaint: motion);
 
   final int stage;
   final bool open;
+  final bool isDark;
   final Animation<double> motion;
 
   @override
@@ -50,20 +52,24 @@ class SegmentPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    // the trail: a white path with a hairline edge, and a thinner line down
-    // the middle that takes the level's colour once the stage is open
-    canvas.drawPath(path, stroke..strokeWidth = 26..color = Brand.hairline);
-    canvas.drawPath(path, stroke..strokeWidth = 20..color = Brand.paper);
+    // the trail: a soft path with a hairline edge, and a thinner line down
+    // the middle that takes the level's colour once the stage is open. On the
+    // dark canvas the trail is a quiet raised ribbon, never a white glare.
+    final edge = isDark ? const Color(0xFF28325F) : Brand.hairline;
+    final core = isDark ? const Color(0xFF3B4A85) : Brand.paper;
+    canvas.drawPath(path, stroke..strokeWidth = 26..color = edge);
+    canvas.drawPath(path, stroke..strokeWidth = 20..color = core);
     canvas.drawPath(
       path,
       stroke
         ..strokeWidth = 10
-        ..color = open ? land.withValues(alpha: 0.85) : Brand.hairline,
+        ..color = open ? land.withValues(alpha: isDark ? 0.95 : 0.85) : edge,
     );
 
     if (stage % 3 == 1) {
       final x = (motion.value + stage * 0.17) % 1 * (w + 140) - 70;
-      final cloud = Paint()..color = Colors.white.withValues(alpha: 0.55);
+      final cloud = Paint()
+        ..color = Colors.white.withValues(alpha: isDark ? 0.10 : 0.55);
       for (final (dx, dy, r) in <(double, double, double)>[
         (0, 0, 16),
         (20, -7, 21),
@@ -148,30 +154,40 @@ class SegmentPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SegmentPainter old) =>
-      old.stage != stage || old.open != open;
+      old.stage != stage || old.open != open || old.isDark != isDark;
 }
 
 /// The same scenery in a circle, for the home screen's level tiles.
 class SceneryPainter extends CustomPainter {
-  const SceneryPainter(this.zone);
+  const SceneryPainter(this.zone, {this.isDark = false});
 
   final int zone;
+  final bool isDark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final (_, land, deep) = zoneColors[zone];
+    final (sky, land, deep) = zoneColors[zone];
     canvas.clipPath(Path()..addOval(Offset.zero & size));
-    canvas.drawColor(zoneColors[zone].$1, BlendMode.srcOver);
+    canvas.drawColor(
+      isDark ? Color.lerp(sky, Brand.inkDark, 0.58)! : sky,
+      BlendMode.srcOver,
+    );
     canvas.scale(size.width / 120);
-    SegmentPainter(zone * 10, true, kAlwaysDismissedAnimation).scenery(
+    SegmentPainter(
+      zone * 10,
+      true,
+      kAlwaysDismissedAnimation,
+      isDark: isDark,
+    ).scenery(
       canvas,
       const Offset(60, 104),
       zone,
-      land,
+      isDark ? Color.lerp(land, Colors.white, 0.18)! : land,
       deep,
     );
   }
 
   @override
-  bool shouldRepaint(SceneryPainter old) => old.zone != zone;
+  bool shouldRepaint(SceneryPainter old) =>
+      old.zone != zone || old.isDark != isDark;
 }
