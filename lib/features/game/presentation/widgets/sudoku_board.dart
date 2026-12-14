@@ -280,11 +280,10 @@ class _SudokuBoardState extends State<SudokuBoard>
                       ),
                     ),
                   ),
-                  AnimatedPositioned(
-                    duration: _reduced
-                        ? Duration.zero
-                        : const Duration(milliseconds: 170),
-                    curve: Curves.easeOutCubic,
+                  // The ring jumps to the tapped cell. Sliding it there drew
+                  // its border across every cell between the two, which read
+                  // as unrelated cells lighting up on the way.
+                  Positioned(
                     left: selCol * cellSize,
                     top: selRow * cellSize,
                     width: cellSize,
@@ -428,9 +427,9 @@ class _CellView extends StatelessWidget {
     return Semantics(
       label: label,
       excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
+      child: Container(
+        // The fill is set, not animated: a tap must paint the new selection's
+        // peers on the next frame, never cross-fade the old selection out.
         color: bg,
         alignment: Alignment.center,
         child: content,
