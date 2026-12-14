@@ -24,7 +24,9 @@ class GameHeader extends StatelessWidget {
   final GameController controller;
   final GameState state;
   final VoidCallback onBack;
-  final VoidCallback onSettings;
+
+  /// Null on a journey level: the journey gives no way into settings.
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -109,12 +111,14 @@ class GameHeader extends StatelessWidget {
             ),
           ),
           _Mistakes(state: state),
-          const SizedBox(width: 4),
-          _BarButton(
-            icon: Icons.tune_rounded,
-            label: context.tr('sudoku.settings'),
-            onTap: onSettings,
-          ),
+          if (onSettings != null) ...<Widget>[
+            const SizedBox(width: 4),
+            _BarButton(
+              icon: Icons.tune_rounded,
+              label: context.tr('sudoku.settings'),
+              onTap: onSettings!,
+            ),
+          ],
         ],
       ),
     );

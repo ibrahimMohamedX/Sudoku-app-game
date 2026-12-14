@@ -104,6 +104,13 @@ class GameController extends ChangeNotifier {
     return _generate(difficulty, seed, null);
   }
 
+  /// Journey levels are played on fixed terms: no settings button while one
+  /// is on the board, and the mistake limit below never comes from settings.
+  static const int _journeyMistakes = 3;
+
+  /// True while the board on screen belongs to a journey stage.
+  bool get isJourneyLevel => Journey.stageOf(_dailyKey) != null;
+
   late final List<int> journeyStars = _repository.loadJourneyStars();
 
   Future<bool> startJourney(int stage) async {
@@ -228,16 +235,22 @@ class GameController extends ChangeNotifier {
       _result = null;
       _recorded = false;
       _dailyKey = dailyKey;
-      _session = GameSession.start(puzzle, maxMistakes:
-            Journey.stageOf(dailyKey) != null &&
-                Journey.isChallenge(Journey.stageOf(dailyKey)!)
+      final journeyStage = Journey.stageOf(dailyKey);
+      final int maxMistakes;
+      if (journeyStage != null) {
+        // A journey level never reads the mistake-limit setting: the stage
+        // decides, so every stage of the journey plays on the same terms.
+        maxMistakes = Journey.isChallenge(journeyStage)
             ? 1
-            : switch (Modes.of(dailyKey)) {
-                GameMode.noMistakes => 1,
-                GameMode.survival => _survivalHearts,
-                _ => _settings.mistakeLimit,
-              },
-      );
+            : _journeyMistakes;
+      } else {
+        maxMistakes = switch (Modes.of(dailyKey)) {
+          GameMode.noMistakes => 1,
+          GameMode.survival => _survivalHearts,
+          _ => _settings.mistakeLimit,
+        };
+      }
+      _session = GameSession.start(puzzle, maxMistakes: maxMistakes);
       seconds.value = Modes.of(dailyKey) == GameMode.timeAttack
           ? Modes.timeLimit
           : 0;

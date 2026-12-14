@@ -285,7 +285,7 @@ class _GameScreenState extends State<GameScreen> {
           controller: _controller,
           state: state,
           onBack: _leave,
-          onSettings: _openSettings,
+          onSettings: _controller.isJourneyLevel ? null : _openSettings,
         );
         final hint = AnimatedSize(
           duration: const Duration(milliseconds: 260),
