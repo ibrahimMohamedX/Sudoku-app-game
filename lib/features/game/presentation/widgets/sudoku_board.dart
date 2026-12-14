@@ -416,7 +416,7 @@ class _CellView extends StatelessWidget {
           : text;
     } else if (notes != 0) {
       content = CustomPaint(
-        size: Size.square(size * 0.9),
+        size: Size.square(size * 0.96),
         painter: _NotesPainter(
           mask: notes,
           color: palette.note,
@@ -455,6 +455,23 @@ class _NotesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final slot = size.width / 3;
+    // The nine note positions, drawn faintly, so a note reads as a 3x3 grid
+    // inside the cell instead of loose marks floating in it.
+    final grid = Paint()
+      ..color = color.withValues(alpha: 0.16)
+      ..strokeWidth = 1;
+    for (var i = 1; i < 3; i++) {
+      canvas.drawLine(
+        Offset(slot * i, size.height * 0.04),
+        Offset(slot * i, size.height * 0.96),
+        grid,
+      );
+      canvas.drawLine(
+        Offset(size.width * 0.04, slot * i),
+        Offset(size.width * 0.96, slot * i),
+        grid,
+      );
+    }
     for (var digit = 1; digit <= 9; digit++) {
       if (mask & (1 << (digit - 1)) == 0) {
         continue;
@@ -465,8 +482,8 @@ class _NotesPainter extends CustomPainter {
           text: '$digit',
           style: TextStyle(
             fontFamily: SudokuDesign.latinFont,
-            fontSize: size.width * 0.27,
-            fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+            fontSize: size.width * 0.31,
+            fontWeight: emphasized ? FontWeight.w700 : FontWeight.w600,
             color: emphasized ? highlightColor : color,
             height: 1,
           ),
