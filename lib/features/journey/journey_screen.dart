@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:sudoku/core/core.dart';
 
+import '../../shared/theme/brand.dart';
 import '../../shared/theme/sudoku_palette.dart';
+import '../../shared/widgets/ambient_background.dart';
 import '../../shared/widgets/brand_header.dart';
 import '../../shared/widgets/pop_in.dart';
 import '../../shared/widgets/press_scale.dart';
@@ -59,7 +61,8 @@ class _JourneyScreenState extends State<JourneyScreen>
     final stars = _controller.journeyStars;
     return Scaffold(
       appBar: BrandAppBar(title: context.tr('sudoku.journey')),
-      body: ListView.builder(
+      body: AmbientBackground(
+        child: ListView.builder(
         controller: _scroll,
         reverse: true,
         itemExtent: tileHeight,
@@ -68,7 +71,8 @@ class _JourneyScreenState extends State<JourneyScreen>
           final open = stage == 0 || stars[stage - 1] > 0;
           final current = open && stars[stage] == 0;
           final (_, land, deep) = zoneColors[stage ~/ Journey.zoneSize];
-          final size = current ? 84.0 : 68.0;
+          final size = current ? 82.0 : 66.0;
+          final done = stars[stage] > 0;
           final node = PressScale(
             onTap: open ? () => _play(stage) : null,
             child: Container(
@@ -76,30 +80,47 @@ class _JourneyScreenState extends State<JourneyScreen>
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: open ? land : const Color(0xFF9A98A0),
-                border: Border.all(color: Colors.white, width: 5),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(color: deep, offset: const Offset(0, 6)),
-                ],
+                gradient: current ? Brand.sweep : null,
+                color: current ? null : palette.surface,
+                border: Border.all(
+                  color: current
+                      ? Colors.white
+                      : open
+                      ? land
+                      : Brand.hairlineFor(palette.isDark),
+                  width: current ? 4 : 3,
+                ),
+                boxShadow: current
+                    ? Brand.depth()
+                    : Brand.lift(open ? deep : Brand.ink),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   if (!open)
-                    const Icon(Icons.lock_rounded, color: Colors.white)
+                    Icon(
+                      Icons.lock_rounded,
+                      size: size * 0.32,
+                      color: palette.textSecondary.withValues(alpha: 0.55),
+                    )
                   else
                     Text(
                       Journey.isChallenge(stage) ? '♛' : '${stage + 1}',
-                      style: const TextStyle(
-                        fontSize: 24,
+                      style: TextStyle(
+                        fontSize: current ? 27 : 23,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: current ? Colors.white : palette.textPrimary,
+                        height: 1.1,
                       ),
                     ),
-                  if (stars[stage] > 0)
+                  if (done)
                     Text(
                       '★' * stars[stage],
-                      style: TextStyle(fontSize: 13, color: palette.saffron),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: current ? Colors.white : Brand.yellow,
+                        height: 1.3,
+                      ),
                     ),
                 ],
               ),
@@ -126,11 +147,45 @@ class _JourneyScreenState extends State<JourneyScreen>
                   if (stage % Journey.zoneSize == 0)
                     Align(
                       alignment: Alignment.bottomCenter,
-                      child: Chip(
-                        label: Text(
-                          context.tr(
-                            'sudoku.journey.zone${stage ~/ Journey.zoneSize}',
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Brand.hairlineFor(palette.isDark),
                           ),
+                          boxShadow: Brand.lift(),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: land,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              context
+                                  .tr(
+                                    'sudoku.journey.zone${stage ~/ Journey.zoneSize}',
+                                  )
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1,
+                                color: palette.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -138,7 +193,8 @@ class _JourneyScreenState extends State<JourneyScreen>
               ),
             ),
           );
-        },
+          },
+        ),
       ),
     );
   }
