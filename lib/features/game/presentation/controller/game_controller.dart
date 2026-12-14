@@ -372,7 +372,8 @@ class GameController extends ChangeNotifier {
     }
     final before = session.state;
     final events = action(session);
-    if (events.isEmpty && identical(before, session.state)) {
+    final after = session.state;
+    if (events.isEmpty && identical(before, after)) {
       return;
     }
     for (final event in events) {
@@ -382,12 +383,23 @@ class GameController extends ChangeNotifier {
     }
     _playFeedback(events);
     _feedback.syncMusic();
-    if (session.state.isFinished) {
-      _finish(session.state);
-    } else {
+    if (after.isFinished) {
+      _finish(after);
+    } else if (_boardMoved(before, after)) {
+      // Moving the selection is not progress: saving on every tap meant a full
+      // game write for a tap that changed nothing but the cursor. A real move,
+      // a note, a mistake or a hint still saves, and so does the timer.
       _save();
     }
     _notify();
+  }
+
+  bool _boardMoved(GameState before, GameState after) {
+    return !identical(before.values, after.values) ||
+        !identical(before.notes, after.notes) ||
+        before.mistakes != after.mistakes ||
+        before.hintsUsed != after.hintsUsed ||
+        before.status != after.status;
   }
 
   void _playFeedback(List<GameEvent> events) {

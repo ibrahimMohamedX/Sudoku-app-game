@@ -3,6 +3,10 @@ import 'package:sudoku/core/core.dart';
 class MemoryStore implements KeyValueStore {
   final Map<String, Object> _data = <String, Object>{};
 
+  /// How many writes have landed, so a test can assert that something did not
+  /// write when it should not have.
+  int writes = 0;
+
   @override
   bool containsKey(String key) => _data.containsKey(key);
 
@@ -41,6 +45,7 @@ class MemoryStore implements KeyValueStore {
 
   @override
   Future<bool> write(String key, Object value) async {
+    writes++;
     _data[key] = value;
     return true;
   }
